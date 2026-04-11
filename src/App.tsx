@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import MainLayout from "./components/Layout/MainLayout";
 import ProtectedRoute from "./components/Auth/ProtectedRoute";
 import Login from "./pages/Login/Login";
+import CadastroVeterinario from "./pages/CadastroVeterinario/CadastroVeterinario";
 import PerfilUsuario from "./pages/Perfil/PerfilUsuario";
 import Dashboard from "./pages/Dashboard/Dashboard";
 import Plantel from "./pages/Animais/Plantel";
@@ -32,6 +33,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/cadastro" element={<CadastroVeterinario />} />
         <Route path="/perfil" element={<PerfilUsuario />} />
 
         <Route element={<ProtectedRoute />}>

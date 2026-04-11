@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import LogoVitaEquus from '../../assets/logo_vitaequus.png';
 
@@ -137,12 +137,12 @@ export default function Login() {
                     {/* Rodapé */}
                     <p className="text-center text-sm text-neutral-500">
                         Não tem uma conta?{" "}
-                        <a
-                            href="#"
+                        <Link
+                            to="/cadastro"
                             className="font-medium text-brand-blue hover:text-brand-blue/80 transition-colors"
                         >
-                            Faça seu cadastro
-                        </a>
+                            Cadastre-se aqui
+                        </Link>
                     </p>
                 </div>
             </div>
