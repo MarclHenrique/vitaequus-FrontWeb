@@ -79,7 +79,10 @@ export default function PerfilUsuario() {
                     Voltar para o Sistema
                 </button>
                 <button
-                    onClick={() => navigate('/login')}
+                    onClick={() => {
+                        localStorage.removeItem("isAuthenticated");
+                        navigate('/login');
+                    }}
                     className="flex items-center gap-2 text-sm font-semibold text-red-500 border border-red-500 rounded-lg px-4 py-2 hover:bg-red-50 transition-colors"
                 >
                     <LogOut className="w-5 h-5" />

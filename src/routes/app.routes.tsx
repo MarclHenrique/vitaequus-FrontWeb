@@ -51,10 +51,10 @@ export default function AppRoutes() {
       <Route path="/login" element={<Login />} />
       <Route path="/cadastro" element={<CadastroVeterinario />} />
 
-      {/* Perfil e Configurações (fora do MainLayout) */}
-      <Route path="/perfil" element={<PerfilUsuario />} />
-
       <Route element={<ProtectedRoute />}>
+        {/* Perfil e Configurações (protegido, mas fora do MainLayout) */}
+        <Route path="/perfil" element={<PerfilUsuario />} />
+
         <Route element={<MainLayout />}>
           {/* Dashboard */}
           <Route index element={<Dashboard />} />
