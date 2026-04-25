@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Users, MapPin, Truck, Edit, Trash2, Plus, List } from "lucide-react";
-import { listarProprietarios, type Proprietario } from "../../services/proprietarios";
+import { excluirProprietario, listarProprietarios, type Proprietario } from "../../services/proprietarios";
+import { excluirPropriedade, listarPropriedades, type Propriedade } from "../../services/propriedades";
 
 type TabKey = "proprietarios" | "propriedades" | "fornecedores";
 
@@ -27,21 +28,6 @@ interface FornecedorSummary {
   categoria: string;
   telefone: string;
 }
-
-const PROPRIEDADES: PropriedadeSummary[] = [
-  {
-    id: 1,
-    nome: "Fazenda Esperanca",
-    proprietario: "Joao da Silva",
-    cidadeUf: "Belo Horizonte / MG",
-  },
-  {
-    id: 2,
-    nome: "Centro Reprodutivo Sul",
-    proprietario: "Haras Boa Vista LTDA",
-    cidadeUf: "Curitiba / PR",
-  },
-];
 
 const FORNECEDORES: FornecedorSummary[] = [
   {
@@ -85,8 +71,12 @@ export default function CadastrosGerais() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<TabKey>("proprietarios");
   const [proprietarios, setProprietarios] = useState<ProprietarioSummary[]>([]);
+  const [propriedades, setPropriedades] = useState<PropriedadeSummary[]>([]);
   const [isLoadingProprietarios, setIsLoadingProprietarios] = useState(false);
+  const [isLoadingPropriedades, setIsLoadingPropriedades] = useState(false);
   const [errorProprietarios, setErrorProprietarios] = useState("");
+  const [errorPropriedades, setErrorPropriedades] = useState("");
+  const [isDeletingId, setIsDeletingId] = useState<string | null>(null);
 
   const currentTab = TABS.find((tab) => tab.key === activeTab)!;
 
@@ -127,6 +117,41 @@ export default function CadastrosGerais() {
     };
   }, [activeTab]);
 
+  useEffect(() => {
+    if (activeTab !== "propriedades") {
+      return;
+    }
+
+    let isMounted = true;
+
+    async function carregarPropriedades() {
+      setIsLoadingPropriedades(true);
+      setErrorPropriedades("");
+
+      try {
+        const [data, listaProprietarios] = await Promise.all([listarPropriedades(), listarProprietarios()]);
+
+        if (isMounted) {
+          setPropriedades(data.map((item) => mapPropriedadeToSummary(item, listaProprietarios)));
+        }
+      } catch (error) {
+        if (isMounted) {
+          setErrorPropriedades(error instanceof Error ? error.message : "Nao foi possivel carregar as propriedades.");
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoadingPropriedades(false);
+        }
+      }
+    }
+
+    void carregarPropriedades();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [activeTab]);
+
   const handleNovoCadastro = () => {
     const routes: Record<TabKey, string> = {
       proprietarios: "/cadastros/proprietario/novo",
@@ -135,6 +160,42 @@ export default function CadastrosGerais() {
     };
 
     navigate(routes[activeTab]);
+  };
+
+  const handleDeleteProprietario = async (id: number) => {
+    if (!window.confirm("Deseja realmente excluir este proprietario?")) {
+      return;
+    }
+
+    setIsDeletingId(`proprietario-${id}`);
+    setErrorProprietarios("");
+
+    try {
+      await excluirProprietario(id);
+      setProprietarios((prev) => prev.filter((item) => item.id !== id));
+    } catch (error) {
+      setErrorProprietarios(error instanceof Error ? error.message : "Nao foi possivel excluir o proprietario.");
+    } finally {
+      setIsDeletingId(null);
+    }
+  };
+
+  const handleDeletePropriedade = async (id: number) => {
+    if (!window.confirm("Deseja realmente excluir esta propriedade?")) {
+      return;
+    }
+
+    setIsDeletingId(`propriedade-${id}`);
+    setErrorPropriedades("");
+
+    try {
+      await excluirPropriedade(id);
+      setPropriedades((prev) => prev.filter((item) => item.id !== id));
+    } catch (error) {
+      setErrorPropriedades(error instanceof Error ? error.message : "Nao foi possivel excluir a propriedade.");
+    } finally {
+      setIsDeletingId(null);
+    }
   };
 
   return (
@@ -183,14 +244,21 @@ export default function CadastrosGerais() {
             isLoading: isLoadingProprietarios,
             errorMessage: errorProprietarios,
             onEdit: (id) => navigate(`/cadastros/proprietario/editar/${id}`),
+            onDelete: handleDeleteProprietario,
+            deletingId: isDeletingId,
           })}
         {activeTab === "propriedades" &&
           renderPropriedadesTable(
+            propriedades,
+            isLoadingPropriedades,
+            errorPropriedades,
             (nome) =>
               navigate("/plantel", {
                 state: { propriedadeNome: nome },
               }),
             (id) => navigate(`/cadastros/propriedade/editar/${id}`),
+            handleDeletePropriedade,
+            isDeletingId,
           )}
         {activeTab === "fornecedores" &&
           renderFornecedoresTable((id) => navigate(`/cadastros/fornecedor/editar/${id}`))}
@@ -209,7 +277,67 @@ function mapProprietarioToSummary(proprietario: Proprietario): ProprietarioSumma
   };
 }
 
-function ActionButtons({ onViewAnimals, onEdit }: { onViewAnimals?: () => void; onEdit?: () => void }) {
+function mapPropriedadeToSummary(propriedade: Propriedade, proprietarios: Proprietario[]): PropriedadeSummary {
+  const proprietario = getProprietarioNome(propriedade, proprietarios);
+
+  return {
+    id: propriedade.id,
+    nome: propriedade.nome,
+    proprietario,
+    cidadeUf: [propriedade.cidade, propriedade.estado].filter(Boolean).join(" / "),
+  };
+}
+
+function getProprietarioNome(propriedade: Propriedade, proprietarios: Proprietario[]) {
+  const nomeDireto = [
+    propriedade.nomeProprietario,
+    propriedade.proprietarioNome,
+    propriedade.proprietarioResponsavel,
+    propriedade.responsavel,
+    typeof propriedade.proprietario === "object" && propriedade.proprietario !== null
+      ? propriedade.proprietario.nome
+      : undefined,
+  ].find((value): value is string => typeof value === "string" && value.trim().length > 0);
+
+  if (nomeDireto) {
+    return nomeDireto;
+  }
+
+  const proprietarioId =
+    typeof propriedade.proprietarioId === "number"
+      ? propriedade.proprietarioId
+      : typeof propriedade.idProprietario === "number"
+        ? propriedade.idProprietario
+        : typeof propriedade.proprietarioResponsavelId === "number"
+          ? propriedade.proprietarioResponsavelId
+          : typeof propriedade.proprietario === "number"
+            ? propriedade.proprietario
+            : typeof propriedade.proprietario === "string" && /^\d+$/.test(propriedade.proprietario)
+              ? Number(propriedade.proprietario)
+              : typeof propriedade.proprietario === "object" &&
+                  propriedade.proprietario !== null &&
+                  typeof propriedade.proprietario.id === "number"
+                ? propriedade.proprietario.id
+                : undefined;
+
+  if (typeof proprietarioId === "number") {
+    return proprietarios.find((item) => item.id === proprietarioId)?.nome ?? `Proprietario #${proprietarioId}`;
+  }
+
+  return "Nao informado";
+}
+
+function ActionButtons({
+  onViewAnimals,
+  onEdit,
+  onDelete,
+  isDeleting,
+}: {
+  onViewAnimals?: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
+  isDeleting?: boolean;
+}) {
   return (
     <div className="flex items-center justify-end gap-1">
       {onViewAnimals && (
@@ -226,20 +354,25 @@ function ActionButtons({ onViewAnimals, onEdit }: { onViewAnimals?: () => void; 
       <button
         type="button"
         onClick={onEdit}
+        disabled={isDeleting}
         aria-label="Editar"
         title="Editar"
-        className="rounded-lg p-2 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-brand-blue"
+        className="rounded-lg p-2 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-brand-blue disabled:cursor-not-allowed disabled:opacity-60"
       >
         <Edit className="h-4 w-4" />
       </button>
-      <button
-        type="button"
-        aria-label="Excluir"
-        title="Excluir"
-        className="rounded-lg p-2 text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-600"
-      >
-        <Trash2 className="h-4 w-4" />
-      </button>
+      {onDelete && (
+        <button
+          type="button"
+          onClick={onDelete}
+          disabled={isDeleting}
+          aria-label="Excluir"
+          title="Excluir"
+          className="rounded-lg p-2 text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <Trash2 className="h-4 w-4" />
+        </button>
+      )}
     </div>
   );
 }
@@ -249,11 +382,15 @@ function renderProprietariosTable({
   isLoading,
   errorMessage,
   onEdit,
+  onDelete,
+  deletingId,
 }: {
   proprietarios: ProprietarioSummary[];
   isLoading: boolean;
   errorMessage: string;
   onEdit: (id: number) => void;
+  onDelete: (id: number) => void;
+  deletingId: string | null;
 }) {
   if (isLoading) {
     return <div className="p-6 text-sm text-neutral-500">Carregando proprietarios...</div>;
@@ -286,7 +423,11 @@ function renderProprietariosTable({
             <td className="px-6 py-4 text-neutral-600">{proprietario.telefone}</td>
             <td className="px-6 py-4 text-neutral-600">{proprietario.email}</td>
             <td className="px-6 py-4">
-              <ActionButtons onEdit={() => onEdit(proprietario.id)} />
+              <ActionButtons
+                onEdit={() => onEdit(proprietario.id)}
+                onDelete={() => onDelete(proprietario.id)}
+                isDeleting={deletingId === `proprietario-${proprietario.id}`}
+              />
             </td>
           </tr>
         ))}
@@ -295,7 +436,27 @@ function renderProprietariosTable({
   );
 }
 
-function renderPropriedadesTable(onViewAnimals: (nome: string) => void, onEdit: (id: number) => void) {
+function renderPropriedadesTable(
+  propriedades: PropriedadeSummary[],
+  isLoading: boolean,
+  errorMessage: string,
+  onViewAnimals: (nome: string) => void,
+  onEdit: (id: number) => void,
+  onDelete: (id: number) => void,
+  deletingId: string | null,
+) {
+  if (isLoading) {
+    return <div className="p-6 text-sm text-neutral-500">Carregando propriedades...</div>;
+  }
+
+  if (errorMessage) {
+    return <div className="p-6 text-sm text-red-600">{errorMessage}</div>;
+  }
+
+  if (propriedades.length === 0) {
+    return <div className="p-6 text-sm text-neutral-500">Nenhuma propriedade encontrada.</div>;
+  }
+
   return (
     <table className="w-full text-left text-sm">
       <thead>
@@ -307,7 +468,7 @@ function renderPropriedadesTable(onViewAnimals: (nome: string) => void, onEdit: 
         </tr>
       </thead>
       <tbody className="divide-y divide-neutral-100">
-        {PROPRIEDADES.map((propriedade) => (
+        {propriedades.map((propriedade) => (
           <tr key={propriedade.id} className="transition-colors hover:bg-neutral-50">
             <td className="px-6 py-4 font-semibold text-neutral-800">{propriedade.nome}</td>
             <td className="px-6 py-4 text-neutral-600">{propriedade.proprietario}</td>
@@ -316,6 +477,8 @@ function renderPropriedadesTable(onViewAnimals: (nome: string) => void, onEdit: 
               <ActionButtons
                 onViewAnimals={() => onViewAnimals(propriedade.nome)}
                 onEdit={() => onEdit(propriedade.id)}
+                onDelete={() => onDelete(propriedade.id)}
+                isDeleting={deletingId === `propriedade-${propriedade.id}`}
               />
             </td>
           </tr>

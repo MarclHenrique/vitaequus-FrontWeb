@@ -104,3 +104,18 @@ export async function atualizarProprietario(id: string | number, payload: Propri
 
   return data as Proprietario;
 }
+
+export async function excluirProprietario(id: string | number) {
+  const response = await fetch(`${PROPRIETARIOS_ENDPOINT}/${id}`, {
+    method: "DELETE",
+    headers: createAuthorizedHeaders(),
+  });
+
+  const data = await parseResponse(response);
+
+  if (!response.ok) {
+    throw new Error(getErrorMessage(data, "Nao foi possivel excluir o proprietario."));
+  }
+
+  return data;
+}

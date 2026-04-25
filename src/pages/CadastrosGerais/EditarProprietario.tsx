@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Save, Trash2 } from "lucide-react";
-import { atualizarProprietario, listarProprietarios } from "../../services/proprietarios";
+import { atualizarProprietario, excluirProprietario, listarProprietarios } from "../../services/proprietarios";
 
 interface ProprietarioForm {
   nome: string;
@@ -101,9 +101,28 @@ export default function EditarProprietario() {
     }
   };
 
-  const handleDelete = () => {
-    if (window.confirm("Deseja realmente excluir ou inativar este proprietario?")) {
-      alert("A exclusao ou inativacao ainda nao foi integrada com a API.");
+  const handleDelete = async () => {
+    if (!id) {
+      setErrorMsg("Proprietario nao informado.");
+      return;
+    }
+
+    if (!window.confirm("Deseja realmente excluir este proprietario?")) {
+      return;
+    }
+
+    setErrorMsg("");
+    setSuccessMsg("");
+    setIsSaving(true);
+
+    try {
+      await excluirProprietario(id);
+      setSuccessMsg("Proprietario excluido com sucesso.");
+      window.setTimeout(() => navigate("/cadastros"), 1200);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel excluir o proprietario.");
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -238,6 +257,7 @@ export default function EditarProprietario() {
           <button
             type="button"
             onClick={handleDelete}
+            disabled={isLoading || isSaving}
             className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-5 py-2.5 text-sm font-semibold text-red-600 transition-colors hover:border-red-300 hover:bg-red-50"
           >
             <Trash2 className="h-4 w-4" />

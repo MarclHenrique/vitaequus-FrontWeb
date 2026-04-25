@@ -1,0 +1,141 @@
+import { getAuthorizationHeader } from "../lib/auth";
+
+const API_BASE_URL = "http://localhost:8081";
+const PROPRIEDADES_ENDPOINT = `${API_BASE_URL}/api/v1/propriedades`;
+
+export interface PropriedadePayload {
+  nome: string;
+  tipoPropriedade: string;
+  endereco: string;
+  cidade: string;
+  estado: string;
+  celular: string;
+  email: string;
+  proprietarioId?: number;
+  tipoVinculo?: string;
+}
+
+export interface Propriedade extends PropriedadePayload {
+  id: number;
+  proprietario?: {
+    id?: number;
+    nome?: string;
+  } | number | string | null;
+  nomeProprietario?: string;
+  proprietarioNome?: string;
+  proprietarioResponsavel?: string;
+  responsavel?: string;
+  idProprietario?: number;
+  proprietarioResponsavelId?: number;
+}
+
+async function parseResponse(response: Response) {
+  const contentType = response.headers.get("content-type") ?? "";
+
+  if (contentType.includes("application/json")) {
+    return response.json();
+  }
+
+  const text = await response.text();
+  return text ? { message: text } : null;
+}
+
+function getErrorMessage(data: unknown, fallback: string) {
+  if (typeof data === "string" && data.trim()) {
+    return data;
+  }
+
+  if (data && typeof data === "object") {
+    const possibleKeys = ["message", "mensagem", "error", "erro"] as const;
+    const record = data as Record<string, unknown>;
+
+    for (const key of possibleKeys) {
+      const value = record[key];
+      if (typeof value === "string" && value.trim()) {
+        return value;
+      }
+    }
+  }
+
+  return fallback;
+}
+
+function createAuthorizedHeaders() {
+  const authorization = getAuthorizationHeader();
+
+  if (!authorization) {
+    throw new Error("Sessao expirada. Faca login novamente.");
+  }
+
+  return {
+    "Content-Type": "application/json",
+    Authorization: authorization,
+  };
+}
+
+function cleanPayload(payload: PropriedadePayload) {
+  return Object.fromEntries(
+    Object.entries(payload).filter(([, value]) => value !== undefined && value !== ""),
+  ) as PropriedadePayload;
+}
+
+export async function listarPropriedades() {
+  const response = await fetch(PROPRIEDADES_ENDPOINT, {
+    headers: createAuthorizedHeaders(),
+  });
+
+  const data = await parseResponse(response);
+
+  if (!response.ok) {
+    throw new Error(getErrorMessage(data, "Nao foi possivel carregar as propriedades."));
+  }
+
+  return Array.isArray(data) ? (data as Propriedade[]) : [];
+}
+
+export async function cadastrarPropriedade(payload: PropriedadePayload) {
+  const response = await fetch(PROPRIEDADES_ENDPOINT, {
+    method: "POST",
+    headers: createAuthorizedHeaders(),
+    body: JSON.stringify(cleanPayload(payload)),
+  });
+
+  const data = await parseResponse(response);
+
+  if (!response.ok) {
+    throw new Error(getErrorMessage(data, "Nao foi possivel cadastrar a propriedade."));
+  }
+
+  return data as Propriedade;
+}
+
+export async function atualizarPropriedade(id: string | number, payload: PropriedadePayload) {
+  const response = await fetch(`${PROPRIEDADES_ENDPOINT}/${id}`, {
+    method: "PUT",
+    headers: createAuthorizedHeaders(),
+    body: JSON.stringify(cleanPayload(payload)),
+  });
+
+  const data = await parseResponse(response);
+
+  if (!response.ok) {
+    throw new Error(getErrorMessage(data, "Nao foi possivel atualizar a propriedade."));
+  }
+
+  return data as Propriedade;
+}
+
+export async function excluirPropriedade(id: string | number) {
+  const response = await fetch(`${PROPRIEDADES_ENDPOINT}/${id}`, {
+    method: "DELETE",
+    headers: createAuthorizedHeaders(),
+  });
+
+  const data = await parseResponse(response);
+
+  if (!response.ok) {
+    throw new Error(getErrorMessage(data, "Nao foi possivel excluir a propriedade."));
+  }
+
+  return data;
+}
