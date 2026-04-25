@@ -1,11 +1,10 @@
 import { Navigate, Outlet } from "react-router-dom";
+import { isAuthenticated } from "../../lib/auth";
 
 export default function ProtectedRoute() {
-    const isAuthenticated = localStorage.getItem("isAuthenticated") === "true";
+  if (!isAuthenticated()) {
+    return <Navigate to="/login" replace />;
+  }
 
-    if (!isAuthenticated) {
-        return <Navigate to="/login" replace />;
-    }
-
-    return <Outlet />;
+  return <Outlet />;
 }

@@ -5,6 +5,7 @@ import {
     Calendar,
     PieChart
 } from "lucide-react";
+import { getLoggedUser } from "../../lib/auth";
 
 // Ícone SVG personalizado de cavalo (ferradura simplificada / cavalo)
 const HorseIcon = ({ className }: { className?: string }) => (
@@ -31,6 +32,8 @@ const HorseIcon = ({ className }: { className?: string }) => (
 
 export default function Dashboard() {
     const [propriedadeFiltro, setPropriedadeFiltro] = useState("Todas");
+    const loggedUser = getLoggedUser();
+    const displayName = typeof loggedUser?.nome === "string" ? loggedUser.nome : "Doutor(a)";
 
     // Mocks calculados baseados na propriedade selecionada (simulação)
     const isTodas = propriedadeFiltro === "Todas";
@@ -87,7 +90,7 @@ export default function Dashboard() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h1 className="text-2xl font-bold text-neutral-900">
-                        Olá, Dr(a). Carlos Silva!
+                        Ola, {displayName}!
                     </h1>
                     <p className="mt-1 text-sm text-neutral-500">
                         Acompanhamento geral de indicadores de performance e operações.
@@ -263,3 +266,5 @@ export default function Dashboard() {
         </div>
     );
 }
+
+

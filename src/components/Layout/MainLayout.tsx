@@ -10,9 +10,9 @@ import {
     HeartPulse,
 } from "lucide-react";
 import { GiHorseshoe } from "react-icons/gi";
-import LogoVitaEquus from '../../assets/logo_vitaequus.png';
+import LogoVitaEquus from "../../assets/logo_vitaequus.png";
+import { getLoggedUser } from "../../lib/auth";
 
-/* ─── Itens do menu lateral ─── */
 interface NavItem {
     to: string;
     label: string;
@@ -20,7 +20,7 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-    { to: "/", label: "Visão Geral", icon: <LayoutGrid className="h-5 w-5" /> },
+    { to: "/", label: "Visao Geral", icon: <LayoutGrid className="h-5 w-5" /> },
     {
         to: "/plantel",
         label: "Cavalos",
@@ -28,17 +28,17 @@ const NAV_ITEMS: NavItem[] = [
     },
     {
         to: "/reproducao",
-        label: "Reprodução",
+        label: "Reproducao",
         icon: <HeartPulse className="h-5 w-5" />,
     },
     {
         to: "/clinico",
-        label: "Clínico",
+        label: "Clinico",
         icon: <Stethoscope className="h-5 w-5" />,
     },
     {
         to: "/farmacia",
-        label: "Estoque Farmácia",
+        label: "Estoque Farmacia",
         icon: <Package className="h-5 w-5" />,
     },
     {
@@ -51,10 +51,19 @@ const NAV_ITEMS: NavItem[] = [
 export default function MainLayout() {
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const navigate = useNavigate();
+    const loggedUser = getLoggedUser();
+    const displayName = typeof loggedUser?.nome === "string" ? loggedUser.nome : "Veterinario";
+    const displayRole = typeof loggedUser?.email === "string" ? loggedUser.email : "Usuario autenticado";
+    const initials =
+        displayName
+            .split(" ")
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((name) => name[0]?.toUpperCase() ?? "")
+            .join("") || "VE";
 
     return (
         <div className="flex min-h-screen bg-neutral-50">
-            {/* ─── Overlay mobile ─── */}
             {sidebarOpen && (
                 <div
                     className="fixed inset-0 z-30 bg-black/40 md:hidden"
@@ -62,7 +71,6 @@ export default function MainLayout() {
                 />
             )}
 
-            {/* ─── Sidebar ─── */}
             <aside
                 className={`
           fixed inset-y-0 left-0 z-40 flex w-sidebar flex-col
@@ -71,13 +79,11 @@ export default function MainLayout() {
           md:translate-x-0 md:sticky md:top-0 md:h-screen md:z-auto
         `}
             >
-                {/* Logo */}
-                <div className="flex items-center justify-center border-b border-brand-blue/10 p-2 rounded-b-lg">
-                    <img src={LogoVitaEquus} alt="Logo VitaEquus" className="w-48 h-40 rounded-lg" />
+                <div className="flex items-center justify-center rounded-b-lg border-b border-brand-blue/10 p-2">
+                    <img src={LogoVitaEquus} alt="Logo VitaEquus" className="h-40 w-48 rounded-lg" />
                 </div>
 
-                {/* Nav links */}
-                <nav className="mt-2 pt-8 flex-1 space-y-1 px-3">
+                <nav className="mt-2 flex-1 space-y-1 px-3 pt-8">
                     {NAV_ITEMS.map((item) => (
                         <NavLink
                             key={item.to}
@@ -85,9 +91,10 @@ export default function MainLayout() {
                             end={item.to === "/"}
                             onClick={() => setSidebarOpen(false)}
                             className={({ isActive }) =>
-                                `flex items-center gap-3 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${isActive
-                                    ? "bg-brand-green text-brand-blue shadow-sm font-bold"
-                                    : "text-white/70 hover:bg-white/10 hover:text-white"
+                                `flex items-center gap-3 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${
+                                    isActive
+                                        ? "bg-brand-green font-bold text-brand-blue shadow-sm"
+                                        : "text-white/70 hover:bg-white/10 hover:text-white"
                                 }`
                             }
                         >
@@ -98,11 +105,8 @@ export default function MainLayout() {
                 </nav>
             </aside>
 
-            {/* ─── Conteúdo (Header + Main) ─── */}
-            <div className="flex flex-1 flex-col min-w-0">
-                {/* Header */}
+            <div className="flex min-w-0 flex-1 flex-col">
                 <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-neutral-200 bg-white px-4 py-3 md:px-8">
-                    {/* Hamburger mobile */}
                     <button
                         type="button"
                         aria-label="Abrir menu"
@@ -124,48 +128,43 @@ export default function MainLayout() {
                         </svg>
                     </button>
 
-                    {/* Barra de busca */}
-                    <div className="relative flex-1 max-w-lg">
+                    <div className="relative max-w-lg flex-1">
                         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
                         <input
                             type="text"
-                            placeholder="Buscar cavalo, prontuário..."
+                            placeholder="Buscar cavalo, prontuario..."
                             className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
                         />
                     </div>
 
-                    {/* Direita: notificações + perfil */}
                     <div className="flex items-center gap-5">
                         <button
                             type="button"
-                            aria-label="Notificações"
-                            className="relative rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 transition-colors"
+                            aria-label="Notificacoes"
+                            className="relative rounded-lg p-2 text-neutral-500 transition-colors hover:bg-neutral-100"
                         >
                             <Bell className="h-5 w-5" />
-                            <span className="absolute -top-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
+                            <span className="absolute -right-0.5 -top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
                                 2
                             </span>
                         </button>
 
-                        <div 
-                            className="flex items-center gap-3 cursor-pointer hover:bg-neutral-100 p-2 rounded-lg transition-colors"
-                            onClick={() => navigate('/perfil')}
+                        <div
+                            className="flex cursor-pointer items-center gap-3 rounded-lg p-2 transition-colors hover:bg-neutral-100"
+                            onClick={() => navigate("/perfil")}
                             title="Meu Perfil"
                         >
-                            <div className="h-9 w-9 rounded-full bg-brand-blue flex items-center justify-center text-sm font-bold text-white select-none">
-                                DC
+                            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-blue text-sm font-bold text-white select-none">
+                                {initials}
                             </div>
-                            <div className="hidden sm:block leading-tight">
-                                <p className="text-sm font-semibold text-neutral-800">
-                                    Dr. Carlos
-                                </p>
-                                <p className="text-xs text-neutral-500">Diretor Veterinário</p>
+                            <div className="hidden leading-tight sm:block">
+                                <p className="text-sm font-semibold text-neutral-800">{displayName}</p>
+                                <p className="text-xs text-neutral-500">{displayRole}</p>
                             </div>
                         </div>
                     </div>
                 </header>
 
-                {/* Main content */}
                 <main className="flex-1 p-4 md:p-8">
                     <Outlet />
                 </main>
