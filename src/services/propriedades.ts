@@ -29,6 +29,13 @@ export interface Propriedade extends PropriedadePayload {
   proprietarioResponsavelId?: number;
 }
 
+export interface ProprietarioResumo {
+  id?: number;
+  nome?: string;
+  nrDocumento?: string;
+  email?: string;
+}
+
 async function parseResponse(response: Response) {
   const contentType = response.headers.get("content-type") ?? "";
 
@@ -138,4 +145,51 @@ export async function excluirPropriedade(id: string | number) {
   }
 
   return data;
+}
+
+function mapProprietarioResumo(item: unknown): ProprietarioResumo {
+  const record = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
+
+  return {
+    id:
+      typeof record.id === "number"
+        ? record.id
+        : typeof record.ID_PROPRIETARIO === "number"
+          ? record.ID_PROPRIETARIO
+          : undefined,
+    nome:
+      typeof record.nome === "string"
+        ? record.nome
+        : typeof record.NOME === "string"
+          ? record.NOME
+          : undefined,
+    nrDocumento:
+      typeof record.nrDocumento === "string"
+        ? record.nrDocumento
+        : typeof record.NR_DOCUMENTO === "string"
+          ? record.NR_DOCUMENTO
+          : typeof record.NRDOCUMENTO === "string"
+            ? record.NRDOCUMENTO
+            : undefined,
+    email:
+      typeof record.email === "string"
+        ? record.email
+        : typeof record.EMAIL === "string"
+          ? record.EMAIL
+          : undefined,
+  };
+}
+
+export async function listarProprietariosDaPropriedade(id: string | number) {
+  const response = await fetch(`${PROPRIEDADES_ENDPOINT}/${id}/proprietarios`, {
+    headers: createAuthorizedHeaders(),
+  });
+
+  const data = await parseResponse(response);
+
+  if (!response.ok) {
+    throw new Error(getErrorMessage(data, "Nao foi possivel carregar os proprietarios da propriedade."));
+  }
+
+  return Array.isArray(data) ? data.map(mapProprietarioResumo) : [];
 }

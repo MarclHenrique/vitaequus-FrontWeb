@@ -2,6 +2,7 @@ import { getAuthorizationHeader } from "../lib/auth";
 
 const API_BASE_URL = "http://localhost:8081";
 const PROPRIETARIOS_ENDPOINT = `${API_BASE_URL}/api/v1/proprietarios`;
+const PROPRIETARIOS_RECENTES_KEY = "vitaequus:proprietarios-recentes";
 
 export interface ProprietarioPayload {
   nome: string;
@@ -13,6 +14,62 @@ export interface ProprietarioPayload {
 
 export interface Proprietario extends ProprietarioPayload {
   id: number;
+}
+
+export interface PropriedadeResumo {
+  id?: number;
+  nome?: string;
+  cidade?: string;
+  estado?: string;
+}
+
+function getStorage() {
+  return typeof window === "undefined" ? undefined : window.localStorage;
+}
+
+function dedupeProprietarios(proprietarios: Proprietario[]) {
+  return Array.from(new Map(proprietarios.map((proprietario) => [proprietario.id, proprietario])).values());
+}
+
+export function listarProprietariosRecentes() {
+  const storage = getStorage();
+
+  if (!storage) {
+    return [];
+  }
+
+  try {
+    const data = JSON.parse(storage.getItem(PROPRIETARIOS_RECENTES_KEY) ?? "[]");
+    return Array.isArray(data) ? (data as Proprietario[]).filter((item) => typeof item.id === "number") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function salvarProprietarioRecente(proprietario: Proprietario) {
+  const storage = getStorage();
+
+  if (!storage) {
+    return;
+  }
+
+  const recentes = dedupeProprietarios([proprietario, ...listarProprietariosRecentes()]).slice(0, 20);
+  storage.setItem(PROPRIETARIOS_RECENTES_KEY, JSON.stringify(recentes));
+}
+
+export function removerProprietarioRecente(id: string | number) {
+  const storage = getStorage();
+
+  if (!storage) {
+    return;
+  }
+
+  const recentes = listarProprietariosRecentes().filter((proprietario) => String(proprietario.id) !== String(id));
+  storage.setItem(PROPRIETARIOS_RECENTES_KEY, JSON.stringify(recentes));
+}
+
+export function combinarComProprietariosRecentes(proprietarios: Proprietario[]) {
+  return dedupeProprietarios([...proprietarios, ...listarProprietariosRecentes()]);
 }
 
 async function parseResponse(response: Response) {
@@ -118,4 +175,49 @@ export async function excluirProprietario(id: string | number) {
   }
 
   return data;
+}
+
+function mapPropriedadeResumo(item: unknown): PropriedadeResumo {
+  const record = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
+
+  return {
+    id:
+      typeof record.id === "number"
+        ? record.id
+        : typeof record.ID_PROPRIEDADE === "number"
+          ? record.ID_PROPRIEDADE
+          : undefined,
+    nome:
+      typeof record.nome === "string"
+        ? record.nome
+        : typeof record.NOME === "string"
+          ? record.NOME
+          : undefined,
+    cidade:
+      typeof record.cidade === "string"
+        ? record.cidade
+        : typeof record.CIDADE === "string"
+          ? record.CIDADE
+          : undefined,
+    estado:
+      typeof record.estado === "string"
+        ? record.estado
+        : typeof record.ESTADO === "string"
+          ? record.ESTADO
+          : undefined,
+  };
+}
+
+export async function listarPropriedadesDoProprietario(id: string | number) {
+  const response = await fetch(`${PROPRIETARIOS_ENDPOINT}/${id}/propriedades`, {
+    headers: createAuthorizedHeaders(),
+  });
+
+  const data = await parseResponse(response);
+
+  if (!response.ok) {
+    throw new Error(getErrorMessage(data, "Nao foi possivel carregar as propriedades do proprietario."));
+  }
+
+  return Array.isArray(data) ? data.map(mapPropriedadeResumo) : [];
 }

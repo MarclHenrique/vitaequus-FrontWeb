@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Save } from "lucide-react";
-import { cadastrarProprietario } from "../../services/proprietarios";
+import { cadastrarProprietario, salvarProprietarioRecente } from "../../services/proprietarios";
 
 interface ProprietarioForm {
   nome: string;
@@ -36,7 +36,8 @@ export default function NovoProprietario() {
     setIsSaving(true);
 
     try {
-      await cadastrarProprietario(form);
+      const proprietario = await cadastrarProprietario(form);
+      salvarProprietarioRecente(proprietario);
       setSuccessMsg("Proprietario cadastrado com sucesso.");
       window.setTimeout(() => navigate("/cadastros"), 1200);
     } catch (error) {

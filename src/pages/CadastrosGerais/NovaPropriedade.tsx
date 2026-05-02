@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Save } from "lucide-react";
-import { listarProprietarios, type Proprietario } from "../../services/proprietarios";
+import {
+  combinarComProprietariosRecentes,
+  listarProprietarios,
+  removerProprietarioRecente,
+  type Proprietario,
+} from "../../services/proprietarios";
 import { cadastrarPropriedade } from "../../services/propriedades";
 
 interface PropriedadeForm {
@@ -45,7 +50,8 @@ export default function NovaPropriedade() {
         const data = await listarProprietarios();
 
         if (isMounted) {
-          setProprietarios(data);
+          const proprietariosDisponiveis = combinarComProprietariosRecentes(data);
+          setProprietarios(proprietariosDisponiveis);
         }
       } catch (error) {
         if (isMounted) {
@@ -75,6 +81,8 @@ export default function NovaPropriedade() {
     setIsSaving(true);
 
     try {
+      const proprietarioId = Number(form.proprietarioId);
+
       await cadastrarPropriedade({
         nome: form.nome,
         tipoPropriedade: form.tipoPropriedade,
@@ -83,9 +91,10 @@ export default function NovaPropriedade() {
         estado: form.estado,
         celular: form.celular,
         email: form.email,
-        proprietarioId: Number(form.proprietarioId),
+        proprietarioId,
         tipoVinculo: form.tipoVinculo,
       });
+      removerProprietarioRecente(proprietarioId);
       setSuccessMsg("Propriedade cadastrada com sucesso.");
       window.setTimeout(() => navigate("/cadastros"), 1200);
     } catch (error) {
@@ -158,7 +167,7 @@ export default function NovaPropriedade() {
               >
                 <option value="">Selecione...</option>
                 <option value="Haras">Haras</option>
-                <option value="Centro de Reproducao">Centro de Reproducao</option>
+                <option value="Centro_de_Reproducao">Centro de Reproducao</option>
                 <option value="Fazenda">Fazenda</option>
               </select>
             </div>

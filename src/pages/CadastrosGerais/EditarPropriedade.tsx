@@ -1,8 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Save, Trash2 } from "lucide-react";
-import { listarProprietarios, type Proprietario } from "../../services/proprietarios";
-import { atualizarPropriedade, excluirPropriedade, listarPropriedades } from "../../services/propriedades";
+import { combinarComProprietariosRecentes, listarProprietarios, type Proprietario } from "../../services/proprietarios";
+import {
+  atualizarPropriedade,
+  excluirPropriedade,
+  listarPropriedades,
+  listarProprietariosDaPropriedade,
+} from "../../services/propriedades";
 
 interface PropriedadeForm {
   nome: string;
@@ -49,9 +54,10 @@ export default function EditarPropriedade() {
       }
 
       try {
-        const [listaProprietarios, listaPropriedades] = await Promise.all([
+        const [listaProprietarios, listaPropriedades, proprietariosDaPropriedade] = await Promise.all([
           listarProprietarios(),
           listarPropriedades(),
+          listarProprietariosDaPropriedade(id),
         ]);
 
         const propriedade = listaPropriedades.find((item) => String(item.id) === id);
@@ -62,7 +68,9 @@ export default function EditarPropriedade() {
 
         if (isMounted) {
           const proprietarioId =
-            typeof propriedade.proprietarioId === "number"
+            typeof proprietariosDaPropriedade[0]?.id === "number"
+              ? proprietariosDaPropriedade[0].id
+              : typeof propriedade.proprietarioId === "number"
               ? propriedade.proprietarioId
               : typeof propriedade.proprietario === "object" &&
                   propriedade.proprietario !== null &&
@@ -70,7 +78,7 @@ export default function EditarPropriedade() {
                 ? propriedade.proprietario.id
                 : undefined;
 
-          setProprietarios(listaProprietarios);
+          setProprietarios(combinarComProprietariosRecentes(listaProprietarios));
           setForm({
             nome: propriedade.nome ?? "",
             tipoPropriedade: propriedade.tipoPropriedade ?? "",
@@ -232,7 +240,7 @@ export default function EditarPropriedade() {
               >
                 <option value="">Selecione...</option>
                 <option value="Haras">Haras</option>
-                <option value="Centro de Reproducao">Centro de Reproducao</option>
+                <option value="Centro_de_Reproducao">Centro de Reproducao</option>
                 <option value="Fazenda">Fazenda</option>
               </select>
             </div>
