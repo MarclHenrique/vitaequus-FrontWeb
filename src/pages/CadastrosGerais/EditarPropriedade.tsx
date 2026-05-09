@@ -1,12 +1,19 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Save, Trash2 } from "lucide-react";
-import { combinarComProprietariosRecentes, listarProprietarios, type Proprietario } from "../../services/proprietarios";
+import {
+  atualizarTipoVinculoPropriedade,
+  combinarComProprietariosRecentes,
+  listarProprietarios,
+  type Proprietario,
+  type TipoVinculoProprietario,
+} from "../../services/proprietarios";
 import {
   atualizarPropriedade,
   excluirPropriedade,
   listarPropriedades,
   listarProprietariosDaPropriedade,
+  type ProprietarioResumo,
 } from "../../services/propriedades";
 
 interface PropriedadeForm {
@@ -33,13 +40,18 @@ const INITIAL: PropriedadeForm = {
   tipoVinculo: "DONO",
 };
 
+const TIPOS_VINCULO: TipoVinculoProprietario[] = ["DONO", "ARRENDATARIO", "RESPONSAVEL", "SOCIO"];
+
 export default function EditarPropriedade() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [form, setForm] = useState<PropriedadeForm>(INITIAL);
   const [proprietarios, setProprietarios] = useState<Proprietario[]>([]);
+  const [proprietariosVinculados, setProprietariosVinculados] = useState<ProprietarioResumo[]>([]);
+  const [tiposVinculo, setTiposVinculo] = useState<Record<number, TipoVinculoProprietario>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [savingVinculoId, setSavingVinculoId] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
 
@@ -77,8 +89,11 @@ export default function EditarPropriedade() {
                   typeof propriedade.proprietario.id === "number"
                 ? propriedade.proprietario.id
                 : undefined;
+          const tipoVinculo = normalizeTipoVinculo(proprietariosDaPropriedade[0]?.tipoVinculo ?? propriedade.tipoVinculo);
 
           setProprietarios(combinarComProprietariosRecentes(listaProprietarios));
+          setProprietariosVinculados(proprietariosDaPropriedade);
+          setTiposVinculo(createTiposVinculoState(proprietariosDaPropriedade, tipoVinculo));
           setForm({
             nome: propriedade.nome ?? "",
             tipoPropriedade: propriedade.tipoPropriedade ?? "",
@@ -88,7 +103,7 @@ export default function EditarPropriedade() {
             celular: propriedade.celular ?? "",
             email: propriedade.email ?? "",
             proprietarioId: String(proprietarioId ?? ""),
-            tipoVinculo: propriedade.tipoVinculo ?? "DONO",
+            tipoVinculo,
           });
         }
       } catch (error) {
@@ -111,6 +126,9 @@ export default function EditarPropriedade() {
 
   const update = (field: keyof PropriedadeForm, value: string) =>
     setForm((prev) => ({ ...prev, [field]: value }));
+
+  const updateTipoVinculo = (proprietarioId: number, value: string) =>
+    setTiposVinculo((prev) => ({ ...prev, [proprietarioId]: normalizeTipoVinculo(value) }));
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -167,6 +185,58 @@ export default function EditarPropriedade() {
       setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel excluir a propriedade.");
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const recarregarProprietariosVinculados = async (
+    proprietarioAtualizadoId: number,
+    tipoAtualizado: TipoVinculoProprietario,
+  ) => {
+    if (!id) return;
+
+    const data = await listarProprietariosDaPropriedade(id);
+    setProprietariosVinculados(data);
+    setTiposVinculo((prev) =>
+      data.reduce<Record<number, TipoVinculoProprietario>>((acc, proprietario) => {
+        if (typeof proprietario.id === "number") {
+          acc[proprietario.id] =
+            proprietario.id === proprietarioAtualizadoId
+              ? tipoAtualizado
+              : normalizeTipoVinculo(proprietario.tipoVinculo ?? prev[proprietario.id] ?? form.tipoVinculo);
+        }
+
+        return acc;
+      }, {}),
+    );
+  };
+
+  const handleSalvarTipoVinculo = async (proprietarioId: number) => {
+    if (!id) {
+      setErrorMsg("Propriedade nao informada.");
+      return;
+    }
+
+    const tipoVinculo = tiposVinculo[proprietarioId];
+    if (!tipoVinculo) {
+      setErrorMsg("Selecione o tipo de vinculo.");
+      return;
+    }
+
+    setErrorMsg("");
+    setSuccessMsg("");
+    setSavingVinculoId(proprietarioId);
+
+    try {
+      await atualizarTipoVinculoPropriedade(proprietarioId, id, tipoVinculo);
+      await recarregarProprietariosVinculados(proprietarioId, tipoVinculo);
+      if (String(form.proprietarioId) === String(proprietarioId)) {
+        setForm((prev) => ({ ...prev, tipoVinculo }));
+      }
+      setSuccessMsg("Tipo de vinculo atualizado com sucesso.");
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel alterar o tipo de vinculo.");
+    } finally {
+      setSavingVinculoId(null);
     }
   };
 
@@ -280,12 +350,54 @@ export default function EditarPropriedade() {
                 className={inputClass}
                 disabled={isLoading}
               >
-                <option value="DONO">DONO</option>
-                <option value="RESPONSAVEL">RESPONSAVEL</option>
-                <option value="ARRENDATARIO">ARRENDATARIO</option>
+                {TIPOS_VINCULO.map((tipo) => (
+                  <option key={tipo} value={tipo}>
+                    {tipo}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
+          {proprietariosVinculados.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold text-neutral-700">Proprietarios vinculados</h3>
+              <div className="space-y-3">
+                {proprietariosVinculados.map((proprietario) => {
+                  if (typeof proprietario.id !== "number") return null;
+
+                  return (
+                    <div key={proprietario.id} className="grid gap-3 rounded-lg border border-neutral-100 bg-neutral-50 p-3 sm:grid-cols-[1fr_180px_auto] sm:items-center">
+                      <div>
+                        <p className="text-sm font-semibold text-neutral-800">{proprietario.nome ?? `Proprietario #${proprietario.id}`}</p>
+                        <p className="text-xs text-neutral-500">{proprietario.nrDocumento ?? proprietario.email ?? "Documento nao informado"}</p>
+                      </div>
+                      <select
+                        value={tiposVinculo[proprietario.id] ?? "DONO"}
+                        onChange={(event) => updateTipoVinculo(proprietario.id!, event.target.value)}
+                        className={inputClass}
+                        disabled={isLoading || savingVinculoId === proprietario.id}
+                      >
+                        {TIPOS_VINCULO.map((tipo) => (
+                          <option key={tipo} value={tipo}>
+                            {tipo}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => handleSalvarTipoVinculo(proprietario.id!)}
+                        disabled={isLoading || savingVinculoId === proprietario.id}
+                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-blue px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-blue/90 disabled:cursor-not-allowed disabled:opacity-70"
+                      >
+                        <Save className="h-4 w-4" />
+                        {savingVinculoId === proprietario.id ? "Salvando..." : "Salvar"}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="space-y-5 border-b border-neutral-100 p-6">
@@ -408,4 +520,21 @@ export default function EditarPropriedade() {
       </form>
     </div>
   );
+}
+
+function normalizeTipoVinculo(value: unknown): TipoVinculoProprietario {
+  return TIPOS_VINCULO.includes(value as TipoVinculoProprietario) ? (value as TipoVinculoProprietario) : "DONO";
+}
+
+function createTiposVinculoState(
+  proprietarios: ProprietarioResumo[],
+  fallback: TipoVinculoProprietario,
+) {
+  return proprietarios.reduce<Record<number, TipoVinculoProprietario>>((acc, proprietario) => {
+    if (typeof proprietario.id === "number") {
+      acc[proprietario.id] = normalizeTipoVinculo(proprietario.tipoVinculo ?? fallback);
+    }
+
+    return acc;
+  }, {});
 }

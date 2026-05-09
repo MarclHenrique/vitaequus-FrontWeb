@@ -1,299 +1,233 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Plus, Edit } from "lucide-react";
+import { Edit, Plus, Search, Trash2 } from "lucide-react";
+import { listarFornecedores, type Fornecedor } from "../../services/fornecedores";
+import { excluirInsumo, listarInsumos, type Insumo, type TipoInsumo } from "../../services/insumos";
 
-/* ─────────────────────── Tipos ─────────────────────── */
-
-type CategoriaInsumo =
-    | "Medicamento"
-    | "Hormônio"
-    | "Vacina"
-    | "Material";
-
-type StatusEstoque = "normal" | "baixo" | "vencido";
-
-interface InsumoSummary {
-    id: number;
-    nome: string;
-    categoria: CategoriaInsumo;
-    lote: string;
-    validade: string;
-    estoqueAtual: number;
-    estoqueMinimo: number;
-    unidade: string;
-    status: StatusEstoque;
-}
-
-/* ─────────────────────── Dados mockados ─────────────────────── */
-
-const MOCK_INSUMOS: InsumoSummary[] = [
-    {
-        id: 1,
-        nome: "Deslorelina (Sincrorrelin®)",
-        categoria: "Hormônio",
-        lote: "DES-2026-001",
-        validade: "15 Set 2026",
-        estoqueAtual: 25,
-        estoqueMinimo: 10,
-        unidade: "Dose",
-        status: "normal",
-    },
-    {
-        id: 2,
-        nome: "Fenilbutazona 200mg/ml",
-        categoria: "Medicamento",
-        lote: "FBZ-2025-114",
-        validade: "30 Jun 2026",
-        estoqueAtual: 4,
-        estoqueMinimo: 10,
-        unidade: "Frasco",
-        status: "baixo",
-    },
-    {
-        id: 3,
-        nome: "Seringa Descartável 20ml",
-        categoria: "Material",
-        lote: "SER-2026-050",
-        validade: "01 Mar 2028",
-        estoqueAtual: 150,
-        estoqueMinimo: 50,
-        unidade: "Unidade",
-        status: "normal",
-    },
-    {
-        id: 4,
-        nome: "Vacina Antitetânica Equina",
-        categoria: "Vacina",
-        lote: "VAT-2024-089",
-        validade: "10 Jan 2026",
-        estoqueAtual: 8,
-        estoqueMinimo: 5,
-        unidade: "Dose",
-        status: "vencido",
-    },
-];
-
-/* ─────────────────────── Helpers visuais ─────────────────────── */
-
-const STATUS_BADGE: Record<StatusEstoque, string> = {
-    normal: "bg-brand-green/20 text-green-800",
-    baixo: "bg-amber-100 text-amber-700",
-    vencido: "bg-red-100 text-red-700",
+const TIPO_LABEL: Record<TipoInsumo, string> = {
+  MEDICAMENTO: "Medicamento",
+  HORMONIO: "Hormonio",
+  VACINA: "Vacina",
+  VERMIFUGO: "Vermifugo",
 };
 
-const STATUS_LABEL: Record<StatusEstoque, string> = {
-    normal: "Estoque Normal",
-    baixo: "Estoque Baixo",
-    vencido: "Vencido",
+const TIPO_BADGE: Record<TipoInsumo, string> = {
+  MEDICAMENTO: "bg-blue-100 text-blue-700",
+  HORMONIO: "bg-violet-100 text-violet-700",
+  VACINA: "bg-emerald-100 text-emerald-700",
+  VERMIFUGO: "bg-amber-100 text-amber-700",
 };
 
-const CATEGORIA_BADGE: Record<CategoriaInsumo, string> = {
-    Medicamento: "bg-blue-100 text-blue-700",
-    "Hormônio": "bg-purple-100 text-purple-700",
-    Vacina: "bg-emerald-100 text-emerald-700",
-    Material: "bg-neutral-100 text-neutral-600",
-};
-
-/* ─────────────────────── Componente ─────────────────────── */
+const inputClass =
+  "rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20";
 
 export default function EstoqueFarmacia() {
-    const navigate = useNavigate();
-    const [busca, setBusca] = useState("");
-    const [filtroCategoria, setFiltroCategoria] = useState("Todas");
-    const [filtroStatus, setFiltroStatus] = useState("Todos");
+  const navigate = useNavigate();
+  const [busca, setBusca] = useState("");
+  const [tipo, setTipo] = useState("");
+  const [fornecedorId, setFornecedorId] = useState("");
+  const [estoqueBaixo, setEstoqueBaixo] = useState(false);
+  const [vencendoAte, setVencendoAte] = useState("");
+  const [insumos, setInsumos] = useState<Insumo[]>([]);
+  const [fornecedores, setFornecedores] = useState<Fornecedor[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
+  const [isDeletingId, setIsDeletingId] = useState<number | null>(null);
 
-    const insumosFiltrados = MOCK_INSUMOS.filter((item) => {
-        const matchBusca =
-            busca === "" ||
-            item.nome.toLowerCase().includes(busca.toLowerCase());
+  useEffect(() => {
+    async function carregarFornecedores() {
+      try {
+        setFornecedores(await listarFornecedores());
+      } catch (error) {
+        setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar os fornecedores.");
+      }
+    }
 
-        const matchCategoria =
-            filtroCategoria === "Todas" ||
-            item.categoria === filtroCategoria ||
-            (filtroCategoria === "Hormônios/Reprodução" &&
-                item.categoria === "Hormônio") ||
-            (filtroCategoria === "Materiais" &&
-                item.categoria === "Material") ||
-            (filtroCategoria === "Medicamentos" &&
-                item.categoria === "Medicamento") ||
-            (filtroCategoria === "Vacinas" && item.categoria === "Vacina");
+    void carregarFornecedores();
+  }, []);
 
-        const matchStatus =
-            filtroStatus === "Todos" ||
-            STATUS_LABEL[item.status] === filtroStatus;
+  useEffect(() => {
+    void carregarInsumos();
+  }, [tipo, fornecedorId, estoqueBaixo, vencendoAte]);
 
-        return matchBusca && matchCategoria && matchStatus;
-    });
+  async function carregarInsumos() {
+    setIsLoading(true);
+    setErrorMsg("");
 
-    const inputClass =
-        "rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20";
+    try {
+      setInsumos(await listarInsumos({
+        tipo: tipo ? (tipo as TipoInsumo) : undefined,
+        fornecedorId: fornecedorId ? Number(fornecedorId) : undefined,
+        estoqueBaixo,
+        vencendoAte: vencendoAte || undefined,
+      }));
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar os insumos.");
+    } finally {
+      setIsLoading(false);
+    }
+  }
 
-    return (
-        <div className="rounded-xl border border-neutral-200 bg-white shadow-sm">
-            {/* ── Cabeçalho ── */}
-            <div className="flex flex-col gap-4 border-b border-neutral-100 p-6 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <h1 className="text-xl font-bold text-brand-blue sm:text-2xl">
-                        Farmácia e Estoque
-                    </h1>
-                    <p className="mt-1 text-sm text-neutral-500">
-                        Controle de medicamentos, hormônios e materiais de consumo.
-                    </p>
-                </div>
-                <button
-                    type="button"
-                    onClick={() => navigate("/farmacia/novo")}
-                    className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-blue/90 active:scale-[0.98]"
-                >
-                    <Plus className="h-4 w-4" />
-                    Novo Insumo
-                </button>
-            </div>
+  const insumosFiltrados = useMemo(() => {
+    const termo = busca.trim().toLowerCase();
+    if (!termo) return insumos;
 
-            {/* ── Barra de ferramentas ── */}
-            <div className="flex flex-col gap-3 border-b border-neutral-100 p-6 sm:flex-row sm:items-center sm:gap-4">
-                {/* Busca */}
-                <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-                    <input
-                        type="text"
-                        value={busca}
-                        onChange={(e) => setBusca(e.target.value)}
-                        placeholder="Buscar insumo por nome..."
-                        className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
-                    />
-                </div>
-
-                {/* Filtro Categoria */}
-                <select
-                    value={filtroCategoria}
-                    onChange={(e) => setFiltroCategoria(e.target.value)}
-                    className={inputClass}
-                >
-                    <option>Todas</option>
-                    <option>Medicamentos</option>
-                    <option>Hormônios/Reprodução</option>
-                    <option>Vacinas</option>
-                    <option>Materiais</option>
-                </select>
-
-                {/* Filtro Status */}
-                <select
-                    value={filtroStatus}
-                    onChange={(e) => setFiltroStatus(e.target.value)}
-                    className={inputClass}
-                >
-                    <option>Todos</option>
-                    <option>Estoque Normal</option>
-                    <option>Estoque Baixo</option>
-                    <option>Vencidos</option>
-                </select>
-            </div>
-
-            {/* ── Tabela ── */}
-            <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                    <thead>
-                        <tr className="border-b border-neutral-100 bg-neutral-50 text-xs font-semibold uppercase tracking-wider text-neutral-400">
-                            <th className="px-6 py-3">Item</th>
-                            <th className="px-6 py-3">Categoria</th>
-                            <th className="px-6 py-3">Lote / Validade</th>
-                            <th className="px-6 py-3">Estoque Atual</th>
-                            <th className="px-6 py-3">Status</th>
-                            <th className="px-6 py-3 text-right">Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-neutral-100">
-                        {insumosFiltrados.map((item) => (
-                            <tr
-                                key={item.id}
-                                className="transition-colors hover:bg-neutral-50"
-                            >
-                                {/* Item */}
-                                <td className="px-6 py-4">
-                                    <p className="font-semibold text-neutral-800">
-                                        {item.nome}
-                                    </p>
-                                </td>
-
-                                {/* Categoria */}
-                                <td className="px-6 py-4">
-                                    <span
-                                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${CATEGORIA_BADGE[item.categoria]}`}
-                                    >
-                                        {item.categoria}
-                                    </span>
-                                </td>
-
-                                {/* Lote / Validade */}
-                                <td className="px-6 py-4">
-                                    <p className="text-neutral-700">
-                                        {item.lote}
-                                    </p>
-                                    <p className="text-xs text-neutral-400">
-                                        Val: {item.validade}
-                                    </p>
-                                </td>
-
-                                {/* Estoque */}
-                                <td className="px-6 py-4">
-                                    <span className="font-semibold text-neutral-800">
-                                        {item.estoqueAtual}
-                                    </span>
-                                    <span className="text-neutral-400">
-                                        {" "}
-                                        / mín. {item.estoqueMinimo}{" "}
-                                        {item.unidade}
-                                    </span>
-                                </td>
-
-                                {/* Status */}
-                                <td className="px-6 py-4">
-                                    <span
-                                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_BADGE[item.status]}`}
-                                    >
-                                        {STATUS_LABEL[item.status]}
-                                    </span>
-                                </td>
-
-                                {/* Ações */}
-                                <td className="px-6 py-4">
-                                    <div className="flex items-center justify-end gap-1">
-                                        <button
-                                            type="button"
-                                            aria-label="Editar"
-                                            title="Editar"
-                                            className="rounded-lg p-2 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-brand-blue"
-                                        >
-                                            <Edit className="h-4 w-4" />
-                                        </button>
-                                        <button
-                                            type="button"
-                                            aria-label="Entrada de estoque"
-                                            title="Entrada de Estoque"
-                                            className="rounded-lg p-2 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-brand-green"
-                                        >
-                                            <Plus className="h-4 w-4" />
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        ))}
-
-                        {insumosFiltrados.length === 0 && (
-                            <tr>
-                                <td
-                                    colSpan={6}
-                                    className="px-6 py-12 text-center text-sm text-neutral-400"
-                                >
-                                    Nenhum insumo encontrado com os filtros
-                                    selecionados.
-                                </td>
-                            </tr>
-                        )}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+    return insumos.filter((item) =>
+      [item.nomeComercial, item.principioAtivo, getFornecedorNome(item)]
+        .filter(Boolean)
+        .some((value) => value.toLowerCase().includes(termo)),
     );
+  }, [busca, insumos]);
+
+  const handleDelete = async (id: number) => {
+    if (!window.confirm("Deseja realmente excluir este insumo?")) return;
+    setIsDeletingId(id);
+    setMessage("");
+    setErrorMsg("");
+
+    try {
+      await excluirInsumo(id);
+      await carregarInsumos();
+      setMessage("Insumo removido com sucesso.");
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel excluir o insumo.");
+    } finally {
+      setIsDeletingId(null);
+    }
+  };
+
+  return (
+    <div className="rounded-xl border border-neutral-200 bg-white shadow-sm">
+      <div className="flex flex-col gap-4 border-b border-neutral-100 p-6 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-xl font-bold text-brand-blue sm:text-2xl">Farmacia e Estoque</h1>
+          <p className="mt-1 text-sm text-neutral-500">Controle de medicamentos, hormonios, vacinas e vermifugos.</p>
+        </div>
+        <button type="button" onClick={() => navigate("/farmacia/novo")} className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-blue/90 active:scale-[0.98]">
+          <Plus className="h-4 w-4" />
+          Novo Insumo
+        </button>
+      </div>
+
+      <div className="grid gap-3 border-b border-neutral-100 p-6 md:grid-cols-2 xl:grid-cols-[1fr_auto_auto_auto_auto] xl:items-center">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+          <input type="text" value={busca} onChange={(event) => setBusca(event.target.value)} placeholder="Buscar insumo..." className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
+        </div>
+
+        <select value={tipo} onChange={(event) => setTipo(event.target.value)} className={inputClass}>
+          <option value="">Todos os tipos</option>
+          {Object.entries(TIPO_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+
+        <select value={fornecedorId} onChange={(event) => setFornecedorId(event.target.value)} className={inputClass}>
+          <option value="">Todos fornecedores</option>
+          {fornecedores.map((fornecedor) => <option key={fornecedor.id} value={fornecedor.id}>{fornecedor.nome}</option>)}
+        </select>
+
+        <label className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2 text-sm font-semibold text-neutral-600">
+          <input type="checkbox" checked={estoqueBaixo} onChange={(event) => setEstoqueBaixo(event.target.checked)} className="h-4 w-4 rounded border-neutral-300 text-brand-blue focus:ring-brand-green" />
+          Estoque baixo
+        </label>
+
+        <input type="date" value={vencendoAte} onChange={(event) => setVencendoAte(event.target.value)} title="Vencendo ate" className={inputClass} />
+      </div>
+
+      {(message || errorMsg || isLoading) && (
+        <div className="space-y-2 border-b border-neutral-100 p-6">
+          {isLoading && <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">Carregando insumos...</div>}
+          {message && <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">{message}</div>}
+          {errorMsg && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{errorMsg}</div>}
+        </div>
+      )}
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead>
+            <tr className="border-b border-neutral-100 bg-neutral-50 text-xs font-semibold uppercase tracking-wider text-neutral-400">
+              <th className="px-6 py-3">Insumo</th>
+              <th className="px-6 py-3">Tipo</th>
+              <th className="px-6 py-3">Unidade</th>
+              <th className="px-6 py-3">Estoque</th>
+              <th className="px-6 py-3">Validade</th>
+              <th className="px-6 py-3">Fornecedor</th>
+              <th className="px-6 py-3 text-right">Acoes</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-neutral-100">
+            {insumosFiltrados.map((item) => {
+              const baixo = item.estoqueAtual <= item.estoqueMinimo;
+              const validade = getValidadeStatus(item.dataValidade);
+
+              return (
+                <tr key={item.id} className={`transition-colors hover:bg-neutral-50 ${baixo ? "bg-amber-50/40" : ""}`}>
+                  <td className="px-6 py-4">
+                    <p className="font-semibold text-neutral-800">{item.nomeComercial}</p>
+                    <p className="text-xs text-neutral-400">{item.principioAtivo || "Principio ativo nao informado"}</p>
+                  </td>
+                  <td className="px-6 py-4">
+                    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${TIPO_BADGE[item.tipo] ?? "bg-neutral-100 text-neutral-600"}`}>
+                      {TIPO_LABEL[item.tipo] ?? item.tipo}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 text-neutral-600">{item.unidadeMedida}</td>
+                  <td className="px-6 py-4">
+                    <span className="font-semibold text-neutral-800">{item.estoqueAtual}</span>
+                    <span className="text-neutral-400"> / min. {item.estoqueMinimo}</span>
+                    {baixo && <span className="ml-2 inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">Baixo</span>}
+                  </td>
+                  <td className="px-6 py-4">
+                    <span className={validade.className}>{formatDateToDisplay(item.dataValidade)}</span>
+                  </td>
+                  <td className="px-6 py-4 text-neutral-600">{getFornecedorNome(item)}</td>
+                  <td className="px-6 py-4">
+                    <div className="flex items-center justify-end gap-1">
+                      <button type="button" onClick={() => navigate(`/farmacia/editar/${item.id}`)} aria-label="Editar" title="Editar" className="rounded-lg p-2 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-brand-blue">
+                        <Edit className="h-4 w-4" />
+                      </button>
+                      <button type="button" onClick={() => handleDelete(item.id)} disabled={isDeletingId === item.id} aria-label="Excluir" title="Excluir" className="rounded-lg p-2 text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-60">
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+
+            {insumosFiltrados.length === 0 && (
+              <tr>
+                <td colSpan={7} className="px-6 py-12 text-center text-sm text-neutral-400">
+                  Nenhum insumo encontrado com os filtros selecionados.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function getFornecedorNome(insumo: Insumo) {
+  return insumo.fornecedorNome || insumo.fornecedor?.nome || "Nao informado";
+}
+
+function formatDateToDisplay(value?: string) {
+  if (!value) return "Nao informada";
+  const [year, month, day] = value.split("-");
+  if (!year || !month || !day) return value;
+  return `${day}/${month}/${year}`;
+}
+
+function getValidadeStatus(value?: string) {
+  if (!value) return { className: "text-neutral-500" };
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const date = new Date(`${value}T00:00:00`);
+  const days = Math.ceil((date.getTime() - today.getTime()) / 86400000);
+
+  if (days < 0) return { className: "inline-flex rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700" };
+  if (days <= 30) return { className: "inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-700" };
+  return { className: "text-neutral-600" };
 }

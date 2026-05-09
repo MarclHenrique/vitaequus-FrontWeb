@@ -34,6 +34,7 @@ export interface ProprietarioResumo {
   nome?: string;
   nrDocumento?: string;
   email?: string;
+  tipoVinculo?: string;
 }
 
 async function parseResponse(response: Response) {
@@ -156,7 +157,11 @@ function mapProprietarioResumo(item: unknown): ProprietarioResumo {
         ? record.id
         : typeof record.ID_PROPRIETARIO === "number"
           ? record.ID_PROPRIETARIO
-          : undefined,
+          : typeof record.proprietarioId === "number"
+            ? record.proprietarioId
+            : typeof record.idProprietario === "number"
+              ? record.idProprietario
+              : undefined,
     nome:
       typeof record.nome === "string"
         ? record.nome
@@ -176,6 +181,12 @@ function mapProprietarioResumo(item: unknown): ProprietarioResumo {
         ? record.email
         : typeof record.EMAIL === "string"
           ? record.EMAIL
+          : undefined,
+    tipoVinculo:
+      typeof record.tipoVinculo === "string"
+        ? record.tipoVinculo
+        : typeof record.TIPO_VINCULO === "string"
+          ? record.TIPO_VINCULO
           : undefined,
   };
 }

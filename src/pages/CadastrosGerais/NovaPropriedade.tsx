@@ -211,6 +211,7 @@ export default function NovaPropriedade() {
                 <option value="DONO">DONO</option>
                 <option value="RESPONSAVEL">RESPONSAVEL</option>
                 <option value="ARRENDATARIO">ARRENDATARIO</option>
+                <option value="SOCIO">SOCIO</option>
               </select>
             </div>
           </div>

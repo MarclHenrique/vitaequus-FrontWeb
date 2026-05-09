@@ -81,6 +81,7 @@ export default function AppRoutes() {
           {/* Farmácia */}
           <Route path="/farmacia" element={<EstoqueFarmacia />} />
           <Route path="/farmacia/novo" element={<NovoInsumo />} />
+          <Route path="/farmacia/editar/:id" element={<NovoInsumo />} />
 
           {/* Cadastros Gerais */}
           <Route path="/cadastros" element={<CadastrosGerais />} />

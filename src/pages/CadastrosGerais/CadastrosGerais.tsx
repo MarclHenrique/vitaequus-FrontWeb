@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Database, Edit, Link2, MapPin, Plus, Power, Save, Truck, Users } from "lucide-react";
 import {
   alterarStatusVinculoCuidador,
@@ -30,6 +30,7 @@ import {
   type Propriedade,
   type ProprietarioResumo,
 } from "../../services/propriedades";
+import { excluirFornecedor, listarFornecedores, type Fornecedor } from "../../services/fornecedores";
 import type { Cuidador, CuidadorPropriedade, Raca, StatusNumerico } from "../../types/api";
 
 type TabKey = "proprietarios" | "propriedades" | "racas" | "cuidadores" | "fornecedores";
@@ -48,19 +49,6 @@ interface PropriedadeSummary {
   proprietario: string;
   cidadeUf: string;
 }
-
-interface FornecedorSummary {
-  id: number;
-  nomeFantasia: string;
-  cnpj: string;
-  categoria: string;
-  telefone: string;
-}
-
-const FORNECEDORES: FornecedorSummary[] = [
-  { id: 1, nomeFantasia: "VetPharma S/A", cnpj: "98.765.432/0001-10", categoria: "Medicamentos", telefone: "(11) 4002-8922" },
-  { id: 2, nomeFantasia: "Agropecuaria Central", cnpj: "11.222.333/0001-44", categoria: "Racao e Suplementos", telefone: "(31) 3456-7890" },
-];
 
 const TABS: { key: TabKey; label: string; icon: React.ReactNode; btnLabel?: string }[] = [
   { key: "proprietarios", label: "Proprietarios", icon: <Users className="h-4 w-4" />, btnLabel: "Novo Proprietario" },
@@ -83,12 +71,15 @@ const inputClass =
 
 export default function CadastrosGerais() {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<TabKey>("proprietarios");
+  const location = useLocation();
+  const initialTab = getInitialTab(location.state);
+  const [activeTab, setActiveTab] = useState<TabKey>(initialTab);
   const [proprietarios, setProprietarios] = useState<ProprietarioSummary[]>([]);
   const [propriedades, setPropriedades] = useState<PropriedadeSummary[]>([]);
   const [propriedadesRaw, setPropriedadesRaw] = useState<Propriedade[]>([]);
   const [racas, setRacas] = useState<Raca[]>([]);
   const [cuidadores, setCuidadores] = useState<Cuidador[]>([]);
+  const [fornecedores, setFornecedores] = useState<Fornecedor[]>([]);
   const [vinculos, setVinculos] = useState<Record<number, CuidadorPropriedade[]>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -100,6 +91,11 @@ export default function CadastrosGerais() {
   const [vinculoForm, setVinculoForm] = useState({ cuidadorId: "", propriedadeId: "" });
 
   const currentTab = useMemo(() => TABS.find((tab) => tab.key === activeTab)!, [activeTab]);
+
+  useEffect(() => {
+    const nextTab = getInitialTab(location.state);
+    if (nextTab !== activeTab) setActiveTab(nextTab);
+  }, [location.state]);
 
   useEffect(() => {
     setMessage("");
@@ -132,6 +128,10 @@ export default function CadastrosGerais() {
         const data = await listarCuidadores();
         setCuidadores(data);
         await carregarVinculosCuidadores(data);
+      }
+
+      if (tab === "fornecedores") {
+        setFornecedores(await listarFornecedores());
       }
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar os dados.");
@@ -193,6 +193,23 @@ export default function CadastrosGerais() {
       setMessage("Propriedade removida com sucesso.");
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel excluir a propriedade.");
+    } finally {
+      setIsDeletingId(null);
+    }
+  };
+
+  const handleDeleteFornecedor = async (id: number) => {
+    if (!window.confirm("Deseja realmente excluir este fornecedor?")) return;
+    setIsDeletingId(`fornecedor-${id}`);
+    setErrorMsg("");
+    setMessage("");
+
+    try {
+      await excluirFornecedor(id);
+      setFornecedores(await listarFornecedores());
+      setMessage("Fornecedor removido com sucesso.");
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel excluir o fornecedor.");
     } finally {
       setIsDeletingId(null);
     }
@@ -374,9 +391,18 @@ export default function CadastrosGerais() {
           handleDeletePropriedade,
           isDeletingId,
         )}
-      {activeTab === "fornecedores" && renderFornecedoresTable((id) => navigate(`/cadastros/fornecedor/editar/${id}`))}
+      {activeTab === "fornecedores" && renderFornecedoresTable(fornecedores, (id) => navigate(`/cadastros/fornecedor/editar/${id}`), handleDeleteFornecedor, isDeletingId)}
     </div>
   );
+}
+
+function getInitialTab(state: unknown): TabKey {
+  if (state && typeof state === "object") {
+    const activeTab = (state as { activeTab?: unknown }).activeTab;
+    if (TABS.some((tab) => tab.key === activeTab)) return activeTab as TabKey;
+  }
+
+  return "proprietarios";
 }
 
 function renderRacas({
@@ -585,26 +611,26 @@ function renderPropriedadesTable(propriedades: PropriedadeSummary[], onViewAnima
   );
 }
 
-function renderFornecedoresTable(onEdit: (id: number) => void) {
+function renderFornecedoresTable(fornecedores: Fornecedor[], onEdit: (id: number) => void, onDelete: (id: number) => void, deletingId: string | null) {
   return (
-    <TableShell empty={false} emptyText="">
+    <TableShell empty={fornecedores.length === 0} emptyText="Nenhum fornecedor encontrado.">
       <thead>
         <tr className="border-b border-neutral-100 bg-neutral-50 text-xs font-semibold uppercase tracking-wider text-neutral-400">
-          <th className="px-6 py-3">Nome Fantasia</th>
-          <th className="px-6 py-3">CNPJ</th>
-          <th className="px-6 py-3">Categoria</th>
+          <th className="px-6 py-3">Nome</th>
+          <th className="px-6 py-3">Contato</th>
           <th className="px-6 py-3">Telefone</th>
+          <th className="px-6 py-3">Email</th>
           <th className="px-6 py-3 text-right">Acoes</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-neutral-100">
-        {FORNECEDORES.map((fornecedor) => (
+        {fornecedores.map((fornecedor) => (
           <tr key={fornecedor.id} className="hover:bg-neutral-50">
-            <td className="px-6 py-4 font-semibold text-neutral-800">{fornecedor.nomeFantasia}</td>
-            <td className="px-6 py-4 text-neutral-600">{fornecedor.cnpj}</td>
-            <td className="px-6 py-4"><span className="inline-flex rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-700">{fornecedor.categoria}</span></td>
+            <td className="px-6 py-4 font-semibold text-neutral-800">{fornecedor.nome}</td>
+            <td className="px-6 py-4 text-neutral-600">{fornecedor.contato || "Nao informado"}</td>
             <td className="px-6 py-4 text-neutral-600">{fornecedor.telefone}</td>
-            <td className="px-6 py-4"><div className="flex justify-end"><IconButton title="Editar" onClick={() => onEdit(fornecedor.id)}><Edit className="h-4 w-4" /></IconButton></div></td>
+            <td className="px-6 py-4 text-neutral-600">{fornecedor.email}</td>
+            <td className="px-6 py-4"><ActionButtons onEdit={() => onEdit(fornecedor.id)} onDelete={() => onDelete(fornecedor.id)} isDeleting={deletingId === `fornecedor-${fornecedor.id}`} /></td>
           </tr>
         ))}
       </tbody>

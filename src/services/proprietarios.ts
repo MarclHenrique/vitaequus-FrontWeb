@@ -21,7 +21,10 @@ export interface PropriedadeResumo {
   nome?: string;
   cidade?: string;
   estado?: string;
+  tipoVinculo?: TipoVinculoProprietario;
 }
+
+export type TipoVinculoProprietario = "DONO" | "ARRENDATARIO" | "RESPONSAVEL" | "SOCIO";
 
 function getStorage() {
   return typeof window === "undefined" ? undefined : window.localStorage;
@@ -177,6 +180,26 @@ export async function excluirProprietario(id: string | number) {
   return data;
 }
 
+export async function atualizarTipoVinculoPropriedade(
+  idProprietario: string | number,
+  idPropriedade: string | number,
+  tipoVinculo: TipoVinculoProprietario,
+) {
+  const response = await fetch(`${PROPRIETARIOS_ENDPOINT}/${idProprietario}/propriedades/${idPropriedade}/tipo-vinculo`, {
+    method: "PATCH",
+    headers: createAuthorizedHeaders(),
+    body: JSON.stringify({ tipoVinculo }),
+  });
+
+  const data = await parseResponse(response);
+
+  if (!response.ok) {
+    throw new Error(getErrorMessage(data, "Nao foi possivel alterar o tipo de vinculo."));
+  }
+
+  return data;
+}
+
 function mapPropriedadeResumo(item: unknown): PropriedadeResumo {
   const record = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
 
@@ -204,6 +227,12 @@ function mapPropriedadeResumo(item: unknown): PropriedadeResumo {
         ? record.estado
         : typeof record.ESTADO === "string"
           ? record.ESTADO
+          : undefined,
+    tipoVinculo:
+      typeof record.tipoVinculo === "string"
+        ? (record.tipoVinculo as TipoVinculoProprietario)
+        : typeof record.TIPO_VINCULO === "string"
+          ? (record.TIPO_VINCULO as TipoVinculoProprietario)
           : undefined,
   };
 }

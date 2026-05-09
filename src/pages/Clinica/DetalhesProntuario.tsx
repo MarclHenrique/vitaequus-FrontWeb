@@ -1,206 +1,356 @@
-import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Syringe, Printer } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, Plus, Printer, Save, Syringe, Trash2 } from "lucide-react";
+import { listarInsumos, type Insumo } from "../../services/insumos";
+import {
+  adicionarMedicacaoAtendimento,
+  atualizarAtendimento,
+  excluirMedicacaoAtendimento,
+  listarMedicacoesAtendimento,
+  obterAtendimento,
+  type Atendimento,
+  type MedicacaoAtendimento,
+  type ViaAdministracao,
+} from "../../services/atendimentos";
 
-/* ─────────────────────── Mock Data ─────────────────────── */
-
-const MOCK_PRONTUARIO = {
-    id: 1,
-    dataHora: "05/03/2026 10:30",
-    animalNome: "Campeão",
-    animalBox: "Box 08",
-    propriedade: "Fazenda Esperança",
-    veterinario: "Dr. Carlos Silva",
-    tipoAtendimento: "Clínico Geral",
-    queixa: "Animal apresentou claudicação severa no membro anterior direito após o treino matinal. Proprietário relatou que o animal estava relutante em apoiar o peso na pata.",
-    diagnostico: "Suspeita de tendinite no tendão flexor digital superficial (TFDS). Radiografias descartaram fraturas. Espessamento palpável na região.",
-    conduta: "Repouso absoluto em baia por 15 dias. Ducha fria no local por 20 min, 2x ao dia. Bandagem compressiva. Reavaliação ultrassonográfica em 7 dias.",
-    medicacoes: [
-        {
-            id: "m1",
-            insumo: "Fenilbutazona 20%",
-            dose: "20 ml",
-            viaAdministracao: "Intravenosa (IV)",
-            observacao: "Aplicação lenta. Repetir a cada 24h por 3 dias"
-        },
-        {
-            id: "m2",
-            insumo: "Dexametasona",
-            dose: "10 ml",
-            viaAdministracao: "Intramuscular (IM)",
-            observacao: "Dose única"
-        }
-    ]
+const TIPO_LABEL: Record<string, string> = {
+  CLINICO_GERAL: "Clinico geral",
+  VACINACAO: "Vacinacao",
+  VERMIFUGACAO: "Vermifugacao",
+  EXAME_LABORATORIO: "Exame laboratorio",
 };
 
-/* ─────────────────────── Componente ─────────────────────── */
+const VIA_LABEL: Record<string, string> = {
+  INTRAVENOSA: "Intravenosa",
+  INTRAMUSCULAR: "Intramuscular",
+  ORAL: "Oral",
+  SUBCUTANEA: "Subcutanea",
+};
+
+const VIAS: { value: ViaAdministracao; label: string }[] = [
+  { value: "INTRAVENOSA", label: "Intravenosa" },
+  { value: "INTRAMUSCULAR", label: "Intramuscular" },
+  { value: "ORAL", label: "Oral" },
+  { value: "SUBCUTANEA", label: "Subcutanea" },
+];
+
+const inputClass =
+  "w-full rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20";
 
 export default function DetalhesProntuario() {
-    const { id } = useParams();
-    const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const [atendimento, setAtendimento] = useState<Atendimento | null>(null);
+  const [medicacoes, setMedicacoes] = useState<MedicacaoAtendimento[]>([]);
+  const [insumos, setInsumos] = useState<Insumo[]>([]);
+  const [editForm, setEditForm] = useState({ diagnosticoPresuntivo: "", conduta: "" });
+  const [medForm, setMedForm] = useState({ insumoId: "", dose: "", viaAdministracao: "", observacoes: "" });
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isSavingMed, setIsSavingMed] = useState(false);
+  const [deletingMedId, setDeletingMedId] = useState<number | null>(null);
+  const [message, setMessage] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
 
-    // Na prática, buscaria o prontuário pelo ID usando useEffect
-    // console.log("Buscando dados para o ID:", id);
-    if (!id) console.log("Nenhum ID fornecido, usando mock.");
-    const prontuario = MOCK_PRONTUARIO;
+  useEffect(() => {
+    void carregarDados();
+  }, [id]);
 
-    const handlePrint = () => {
-        window.print();
-    };
+  async function carregarDados() {
+    if (!id) {
+      setErrorMsg("Atendimento nao informado.");
+      setIsLoading(false);
+      return;
+    }
 
-    return (
-        <div className="space-y-6">
-            {/* ── Botão Voltar ── */}
-            <button
-                type="button"
-                onClick={() => navigate(-1)}
-                className="inline-flex items-center gap-2 text-sm font-medium text-gray-500 transition-colors hover:text-brand-blue print:hidden"
-            >
-                <ArrowLeft className="h-4 w-4" />
-                Voltar
-            </button>
+    setIsLoading(true);
+    setErrorMsg("");
 
-            {/* ── Cabeçalho ── */}
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold text-brand-blue">
-                        Detalhes do Prontuário Clínico
-                    </h1>
-                    <p className="mt-1 text-sm font-medium text-neutral-500">
-                        Atendimento em <span className="font-semibold text-neutral-700">{prontuario.dataHora}</span>
-                    </p>
-                </div>
-                <button
-                    onClick={handlePrint}
-                    className="inline-flex items-center gap-2 rounded-lg border-2 border-brand-blue px-4 py-2 text-sm font-semibold text-brand-blue transition hover:bg-brand-blue/5 print:hidden"
-                >
-                    <Printer className="h-4 w-4" />
-                    Imprimir Prontuário
-                </button>
-            </div>
+    try {
+      const [atendimentoData, medicacoesData, insumosData] = await Promise.all([
+        obterAtendimento(id),
+        listarMedicacoesAtendimento(id),
+        listarInsumos(),
+      ]);
 
-            {/* ── Card Principal ── */}
-            <div className="mx-auto max-w-4xl overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm print:shadow-none print:border-none">
-                
-                {/* ─── Seção 1: Informações Gerais ─── */}
-                <div className="border-b border-neutral-200 p-6 md:p-8">
-                    <h2 className="mb-6 text-lg font-semibold text-brand-blue">
-                        Informações Gerais
-                    </h2>
-                    
-                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                        <div className="space-y-1">
-                            <span className="text-xs font-bold uppercase tracking-wider text-neutral-400">
-                                Paciente (Animal)
-                            </span>
-                            <p className="text-base font-medium text-neutral-900">
-                                {prontuario.animalNome} <span className="text-neutral-500 text-sm font-normal">({prontuario.animalBox})</span>
-                            </p>
-                        </div>
+      setAtendimento(atendimentoData);
+      setMedicacoes(medicacoesData.length > 0 ? medicacoesData : atendimentoData.medicacoes ?? []);
+      setInsumos(insumosData);
+      setEditForm({
+        diagnosticoPresuntivo: atendimentoData.diagnosticoPresuntivo ?? "",
+        conduta: atendimentoData.conduta ?? "",
+      });
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar o atendimento.");
+    } finally {
+      setIsLoading(false);
+    }
+  }
 
-                        <div className="space-y-1">
-                            <span className="text-xs font-bold uppercase tracking-wider text-neutral-400">
-                                Propriedade
-                            </span>
-                            <p className="text-base font-medium text-neutral-900">
-                                {prontuario.propriedade}
-                            </p>
-                        </div>
+  const handleSaveAtendimento = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!id) return;
+    setIsSaving(true);
+    setMessage("");
+    setErrorMsg("");
 
-                        <div className="space-y-1">
-                            <span className="text-xs font-bold uppercase tracking-wider text-neutral-400">
-                                Veterinário Responsável
-                            </span>
-                            <p className="text-base font-medium text-neutral-900">
-                                {prontuario.veterinario}
-                            </p>
-                        </div>
+    try {
+      const updated = await atualizarAtendimento(id, editForm);
+      setAtendimento((prev) => ({ ...(prev ?? updated), ...updated, ...editForm }));
+      setMessage("Atendimento atualizado com sucesso.");
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel atualizar o atendimento.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
-                        <div className="space-y-1">
-                            <span className="text-xs font-bold uppercase tracking-wider text-neutral-400">
-                                Tipo de Atendimento
-                            </span>
-                            <p className="text-base font-medium text-neutral-900">
-                                {prontuario.tipoAtendimento}
-                            </p>
-                        </div>
-                    </div>
-                </div>
+  const handleAddMedicacao = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!id) return;
+    setIsSavingMed(true);
+    setMessage("");
+    setErrorMsg("");
 
-                {/* ─── Seção 2: Avaliação Clínica ─── */}
-                <div className="border-b border-neutral-200 p-6 md:p-8 space-y-8">
-                    <h2 className="text-lg font-semibold text-brand-blue">
-                        Avaliação Clínica
-                    </h2>
+    try {
+      if (!medForm.insumoId || !medForm.viaAdministracao || !medForm.dose.trim()) {
+        throw new Error("Preencha insumo, dose e via de administracao.");
+      }
 
-                    <div className="space-y-2">
-                        <span className="text-xs font-bold uppercase tracking-wider text-neutral-400">
-                            Queixa Principal / Histórico
-                        </span>
-                        <div className="rounded-lg bg-neutral-50 p-4 leading-relaxed text-neutral-700">
-                            <p>{prontuario.queixa}</p>
-                        </div>
-                    </div>
+      await adicionarMedicacaoAtendimento(id, {
+        insumoId: Number(medForm.insumoId),
+        dose: medForm.dose,
+        viaAdministracao: medForm.viaAdministracao as ViaAdministracao,
+        observacoes: medForm.observacoes,
+      });
 
-                    <div className="space-y-2">
-                        <span className="text-xs font-bold uppercase tracking-wider text-neutral-400">
-                            Diagnóstico Presuntivo / Definitivo
-                        </span>
-                        <div className="rounded-lg bg-neutral-50 p-4 leading-relaxed text-neutral-700">
-                            <p>{prontuario.diagnostico}</p>
-                        </div>
-                    </div>
+      setMedForm({ insumoId: "", dose: "", viaAdministracao: "", observacoes: "" });
+      setMedicacoes(await listarMedicacoesAtendimento(id));
+      setMessage("Medicacao adicionada com sucesso.");
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel adicionar a medicacao.");
+    } finally {
+      setIsSavingMed(false);
+    }
+  };
 
-                    <div className="space-y-2">
-                        <span className="text-xs font-bold uppercase tracking-wider text-neutral-400">
-                            Conduta e Recomendações
-                        </span>
-                        <div className="rounded-lg bg-neutral-50 p-4 leading-relaxed text-neutral-700">
-                            <p>{prontuario.conduta}</p>
-                        </div>
-                    </div>
-                </div>
+  const handleDeleteMedicacao = async (idMedicacao: number) => {
+    if (!id || !window.confirm("Deseja remover esta medicacao?")) return;
+    setDeletingMedId(idMedicacao);
+    setMessage("");
+    setErrorMsg("");
 
-                {/* ─── Seção 3: Medicações Administradas ─── */}
-                <div className="p-6 md:p-8">
-                    <div className="mb-6 flex items-center gap-2">
-                        <Syringe className="h-5 w-5 text-brand-blue" />
-                        <h2 className="text-lg font-semibold text-brand-blue">
-                            Medicações Administradas
-                        </h2>
-                    </div>
+    try {
+      await excluirMedicacaoAtendimento(id, idMedicacao);
+      setMedicacoes(await listarMedicacoesAtendimento(id));
+      setMessage("Medicacao removida com sucesso.");
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel remover a medicacao.");
+    } finally {
+      setDeletingMedId(null);
+    }
+  };
 
-                    {prontuario.medicacoes.length === 0 ? (
-                        <p className="text-sm text-neutral-500 italic">
-                            Nenhuma medicação registrada neste atendimento.
-                        </p>
-                    ) : (
-                        <div className="grid gap-4">
-                            {prontuario.medicacoes.map((med) => (
-                                <div key={med.id} className="rounded-lg border border-neutral-200 p-4 transition hover:border-brand-blue/30">
-                                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                                        <div className="space-y-1 sm:col-span-2 lg:col-span-1">
-                                            <span className="block text-xs font-semibold text-neutral-500">Insumo</span>
-                                            <p className="font-medium text-neutral-900">{med.insumo}</p>
-                                        </div>
-                                        <div className="space-y-1">
-                                            <span className="block text-xs font-semibold text-neutral-500">Dose</span>
-                                            <p className="font-medium text-neutral-900">{med.dose}</p>
-                                        </div>
-                                        <div className="space-y-1">
-                                            <span className="block text-xs font-semibold text-neutral-500">Via de Admin.</span>
-                                            <p className="font-medium text-neutral-900">{med.viaAdministracao}</p>
-                                        </div>
-                                        <div className="space-y-1 sm:col-span-2 lg:col-span-1">
-                                            <span className="block text-xs font-semibold text-neutral-500">Observações</span>
-                                            <p className="font-medium text-neutral-900">{med.observacao || "-"}</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-            </div>
+  const handlePrint = () => window.print();
+
+  if (!atendimento && isLoading) {
+    return <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">Carregando atendimento...</div>;
+  }
+
+  return (
+    <div className="space-y-6">
+      <button type="button" onClick={() => navigate(-1)} className="inline-flex items-center gap-2 text-sm font-medium text-gray-500 transition-colors hover:text-brand-blue print:hidden">
+        <ArrowLeft className="h-4 w-4" />
+        Voltar
+      </button>
+
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-brand-blue">Detalhes do Prontuario Clinico</h1>
+          <p className="mt-1 text-sm font-medium text-neutral-500">
+            Atendimento em <span className="font-semibold text-neutral-700">{formatDateTime(atendimento?.dataHora)}</span>
+          </p>
         </div>
-    );
+        <button type="button" onClick={handlePrint} className="inline-flex items-center gap-2 rounded-lg border-2 border-brand-blue px-4 py-2 text-sm font-semibold text-brand-blue transition hover:bg-brand-blue/5 print:hidden">
+          <Printer className="h-4 w-4" />
+          Imprimir Prontuario
+        </button>
+      </div>
+
+      {(message || errorMsg || isLoading) && (
+        <div className="mx-auto max-w-4xl space-y-2 print:hidden">
+          {isLoading && <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">Atualizando dados...</div>}
+          {message && <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">{message}</div>}
+          {errorMsg && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{errorMsg}</div>}
+        </div>
+      )}
+
+      {atendimento && (
+        <div className="mx-auto max-w-4xl overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm print:border-none print:shadow-none">
+          <div className="border-b border-neutral-200 p-6 md:p-8">
+            <h2 className="mb-6 text-lg font-semibold text-brand-blue">Informacoes Gerais</h2>
+
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+              <Info label="Paciente / Animal" value={getAnimalNome(atendimento)} />
+              <Info label="Propriedade" value={getPropriedadeNome(atendimento)} />
+              <Info label="Veterinario Responsavel" value={getVeterinarioNome(atendimento)} />
+              <Info label="Tipo de Atendimento" value={TIPO_LABEL[atendimento.tipoAtendimento] ?? atendimento.tipoAtendimento} />
+            </div>
+          </div>
+
+          <div className="space-y-6 border-b border-neutral-200 p-6 md:p-8">
+            <h2 className="text-lg font-semibold text-brand-blue">Avaliacao Clinica</h2>
+            <ReadonlyBlock label="Queixa Principal / Historico" value={atendimento.queixaPrincipal} />
+
+            <form onSubmit={handleSaveAtendimento} className="space-y-5 print:hidden">
+              <Textarea label="Diagnostico Presuntivo" value={editForm.diagnosticoPresuntivo} onChange={(value) => setEditForm((prev) => ({ ...prev, diagnosticoPresuntivo: value }))} rows={3} />
+              <Textarea label="Conduta" value={editForm.conduta} onChange={(value) => setEditForm((prev) => ({ ...prev, conduta: value }))} rows={3} />
+              <div className="flex justify-end">
+                <button type="submit" disabled={isSaving} className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-blue/90 disabled:opacity-70">
+                  <Save className="h-4 w-4" />
+                  {isSaving ? "Salvando..." : "Salvar Diagnostico e Conduta"}
+                </button>
+              </div>
+            </form>
+
+            <div className="hidden print:block">
+              <ReadonlyBlock label="Diagnostico Presuntivo" value={editForm.diagnosticoPresuntivo} />
+              <ReadonlyBlock label="Conduta" value={editForm.conduta} />
+            </div>
+          </div>
+
+          <div className="space-y-6 p-6 md:p-8">
+            <div className="flex items-center gap-2">
+              <Syringe className="h-5 w-5 text-brand-blue" />
+              <h2 className="text-lg font-semibold text-brand-blue">Medicacoes Administradas</h2>
+            </div>
+
+            {medicacoes.length === 0 ? (
+              <p className="text-sm italic text-neutral-500">Nenhuma medicacao registrada neste atendimento.</p>
+            ) : (
+              <div className="grid gap-4">
+                {medicacoes.map((med) => (
+                  <div key={med.id} className="rounded-lg border border-neutral-200 p-4 transition hover:border-brand-blue/30">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto]">
+                      <Info label="Insumo" value={getInsumoNome(med)} compact />
+                      <Info label="Dose" value={med.dose} compact />
+                      <Info label="Via de Admin." value={VIA_LABEL[med.viaAdministracao] ?? med.viaAdministracao} compact />
+                      <Info label="Observacoes" value={med.observacoes || "-"} compact />
+                      <div className="flex items-center justify-end print:hidden">
+                        <button type="button" onClick={() => handleDeleteMedicacao(med.id)} disabled={deletingMedId === med.id} aria-label="Remover medicacao" title="Remover medicacao" className="rounded-lg p-2 text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-60">
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <form onSubmit={handleAddMedicacao} className="grid gap-4 rounded-lg border border-neutral-200 bg-neutral-50 p-4 print:hidden md:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto] lg:items-end">
+              <Select label="Insumo" value={medForm.insumoId} onChange={(value) => setMedForm((prev) => ({ ...prev, insumoId: value }))} required>
+                <option value="">Selecione...</option>
+                {insumos.map((insumo) => <option key={insumo.id} value={insumo.id}>{insumo.nomeComercial}</option>)}
+              </Select>
+              <Input label="Dose" value={medForm.dose} onChange={(value) => setMedForm((prev) => ({ ...prev, dose: value }))} required placeholder="Ex: 10ml" />
+              <Select label="Via de Admin." value={medForm.viaAdministracao} onChange={(value) => setMedForm((prev) => ({ ...prev, viaAdministracao: value }))} required>
+                <option value="">Selecione...</option>
+                {VIAS.map((via) => <option key={via.value} value={via.value}>{via.label}</option>)}
+              </Select>
+              <Input label="Observacoes" value={medForm.observacoes} onChange={(value) => setMedForm((prev) => ({ ...prev, observacoes: value }))} placeholder="Ex: Diluido" />
+              <button type="submit" disabled={isSavingMed} className="inline-flex items-center justify-center gap-2 rounded-lg border border-brand-blue bg-white px-4 py-2.5 text-sm font-semibold text-brand-blue disabled:opacity-70">
+                <Plus className="h-4 w-4" />
+                {isSavingMed ? "Adicionando..." : "Adicionar"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Info({ label, value, compact = false }: { label: string; value: string; compact?: boolean }) {
+  return (
+    <div className="space-y-1">
+      <span className={`block font-semibold text-neutral-500 ${compact ? "text-xs" : "text-xs uppercase tracking-wider text-neutral-400"}`}>{label}</span>
+      <p className={`font-medium text-neutral-900 ${compact ? "text-sm" : "text-base"}`}>{value || "Nao informado"}</p>
+    </div>
+  );
+}
+
+function ReadonlyBlock({ label, value }: { label: string; value?: string }) {
+  return (
+    <div className="space-y-2">
+      <span className="text-xs font-bold uppercase tracking-wider text-neutral-400">{label}</span>
+      <div className="rounded-lg bg-neutral-50 p-4 leading-relaxed text-neutral-700">
+        <p>{value || "Nao informado"}</p>
+      </div>
+    </div>
+  );
+}
+
+function Textarea({ label, value, onChange, rows }: { label: string; value: string; onChange: (value: string) => void; rows: number }) {
+  return (
+    <div className="space-y-1.5">
+      <label className="block text-sm font-semibold text-neutral-700">{label}</label>
+      <textarea rows={rows} value={value} onChange={(event) => onChange(event.target.value)} className="w-full resize-none rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
+    </div>
+  );
+}
+
+function Input({ label, value, onChange, required = false, placeholder }: { label: string; value: string; onChange: (value: string) => void; required?: boolean; placeholder?: string }) {
+  return (
+    <div className="space-y-1.5">
+      <label className="block text-sm font-semibold text-neutral-700">{label}</label>
+      <input value={value} onChange={(event) => onChange(event.target.value)} required={required} placeholder={placeholder} className={inputClass} />
+    </div>
+  );
+}
+
+function Select({ label, value, onChange, children, required = false }: { label: string; value: string; onChange: (value: string) => void; children: React.ReactNode; required?: boolean }) {
+  return (
+    <div className="space-y-1.5">
+      <label className="block text-sm font-semibold text-neutral-700">{label}</label>
+      <select value={value} onChange={(event) => onChange(event.target.value)} required={required} className={inputClass}>
+        {children}
+      </select>
+    </div>
+  );
+}
+
+function getAnimalNome(atendimento: Atendimento) {
+  if (atendimento.animalNome) return atendimento.animalNome;
+  if (typeof atendimento.animal === "string") return atendimento.animal;
+  if (typeof atendimento.animal === "object" && atendimento.animal?.nome) return atendimento.animal.nome;
+  return atendimento.animalId ? `Animal #${atendimento.animalId}` : "Nao informado";
+}
+
+function getPropriedadeNome(atendimento: Atendimento) {
+  if (atendimento.propriedadeNome) return atendimento.propriedadeNome;
+  if (typeof atendimento.propriedade === "string") return atendimento.propriedade;
+  if (typeof atendimento.propriedade === "object" && atendimento.propriedade?.nome) return atendimento.propriedade.nome;
+  return atendimento.propriedadeId ? `Propriedade #${atendimento.propriedadeId}` : "Nao informada";
+}
+
+function getVeterinarioNome(atendimento: Atendimento) {
+  if (atendimento.veterinarioNome) return atendimento.veterinarioNome;
+  if (typeof atendimento.veterinario === "string") return atendimento.veterinario;
+  if (typeof atendimento.veterinario === "object" && atendimento.veterinario?.nome) return atendimento.veterinario.nome;
+  return "Nao informado";
+}
+
+function getInsumoNome(med: MedicacaoAtendimento) {
+  if (med.insumoNome) return med.insumoNome;
+  if (typeof med.insumo === "string") return med.insumo;
+  if (typeof med.insumo === "object" && med.insumo?.nomeComercial) return med.insumo.nomeComercial;
+  if (typeof med.insumo === "object" && med.insumo?.nome) return med.insumo.nome;
+  return med.insumoId ? `Insumo #${med.insumoId}` : "Nao informado";
+}
+
+function formatDateTime(value?: string) {
+  if (!value) return "Nao informada";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value.replace("T", " ");
+  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(date);
 }
