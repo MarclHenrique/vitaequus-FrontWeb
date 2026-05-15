@@ -6,20 +6,19 @@ import {
   listarProprietarios,
   removerProprietarioRecente,
   type Proprietario,
-  type TipoVinculoProprietario,
 } from "../../services/proprietarios";
-import { cadastrarPropriedade, type TipoPropriedade } from "../../services/propriedades";
+import { cadastrarPropriedade } from "../../services/propriedades";
 
 interface PropriedadeForm {
   nome: string;
-  tipoPropriedade: TipoPropriedade | "";
+  tipoPropriedade: string;
   endereco: string;
   cidade: string;
   estado: string;
   celular: string;
   email: string;
   proprietarioId: string;
-  tipoVinculo: TipoVinculoProprietario;
+  tipoVinculo: string;
 }
 
 const INITIAL: PropriedadeForm = {
@@ -33,14 +32,6 @@ const INITIAL: PropriedadeForm = {
   proprietarioId: "",
   tipoVinculo: "DONO",
 };
-
-const TIPOS_PROPRIEDADE: Array<{ value: TipoPropriedade; label: string }> = [
-  { value: "HARAS", label: "Haras" },
-  { value: "CENTRO_DE_REPRODUCAO", label: "Centro de Reproducao" },
-  { value: "FAZENDA", label: "Fazenda" },
-];
-
-const TIPOS_VINCULO: TipoVinculoProprietario[] = ["DONO", "RESPONSAVEL", "ARRENDATARIO", "SOCIO"];
 
 export default function NovaPropriedade() {
   const navigate = useNavigate();
@@ -94,7 +85,7 @@ export default function NovaPropriedade() {
 
       await cadastrarPropriedade({
         nome: form.nome,
-        tipoPropriedade: form.tipoPropriedade as TipoPropriedade,
+        tipoPropriedade: form.tipoPropriedade,
         endereco: form.endereco,
         cidade: form.cidade,
         estado: form.estado,
@@ -175,11 +166,9 @@ export default function NovaPropriedade() {
                 required
               >
                 <option value="">Selecione...</option>
-                {TIPOS_PROPRIEDADE.map((tipo) => (
-                  <option key={tipo.value} value={tipo.value}>
-                    {tipo.label}
-                  </option>
-                ))}
+                <option value="HARAS">Haras</option>
+                <option value="CENTRO_DE_REPRODUCAO">Centro de Reproducao</option>
+                <option value="FAZENDA">Fazenda</option>
               </select>
             </div>
           </div>
@@ -219,11 +208,10 @@ export default function NovaPropriedade() {
                 className={inputClass}
                 required
               >
-                {TIPOS_VINCULO.map((tipo) => (
-                  <option key={tipo} value={tipo}>
-                    {tipo}
-                  </option>
-                ))}
+                <option value="DONO">DONO</option>
+                <option value="RESPONSAVEL">RESPONSAVEL</option>
+                <option value="ARRENDATARIO">ARRENDATARIO</option>
+                <option value="SOCIO">SOCIO</option>
               </select>
             </div>
           </div>

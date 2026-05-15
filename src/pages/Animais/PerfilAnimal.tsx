@@ -9,25 +9,18 @@ import {
   registrarMovimentacaoAnimal,
 } from "../../services/animalService";
 import { listarPropriedades, type Propriedade } from "../../services/propriedades";
-import type { Animal, CategoriaAnimal, MovimentacaoAnimal, StatusAnimal, TimelineEvento } from "../../types/api";
+import type { Animal, MovimentacaoAnimal, TimelineEvento } from "../../types/api";
 
-const STATUS_BADGE: Record<StatusAnimal, string> = {
-  ATIVO: "bg-brand-green/20 text-green-800",
-  VENDIDO: "bg-blue-100 text-blue-700",
-  OBITO: "bg-neutral-200 text-neutral-600",
+const STATUS_BADGE = {
+  ativo: "bg-brand-green/20 text-green-800",
+  vendido: "bg-blue-100 text-blue-700",
+  obito: "bg-neutral-200 text-neutral-600",
 };
 
-const STATUS_LABEL: Record<StatusAnimal, string> = {
-  ATIVO: "Ativo",
-  VENDIDO: "Vendido",
-  OBITO: "Obito",
-};
-
-const CATEGORIA_LABEL: Record<CategoriaAnimal, string> = {
-  GARANHAO: "Garanhao",
-  EGUA: "Egua",
-  POTRO: "Potro",
-  RECEPTORA: "Receptora",
+const STATUS_LABEL = {
+  ativo: "Ativo",
+  vendido: "Vendido",
+  obito: "Obito",
 };
 
 export default function PerfilAnimal() {
@@ -173,12 +166,12 @@ export default function PerfilAnimal() {
                 <input type="file" accept="image/*" onChange={handleFotoChange} disabled={isSaving} className="absolute inset-0 opacity-0" />
               </label>
               <h1 className="text-xl font-bold text-brand-blue">{animal.nome}</h1>
-              <span className={`inline-flex items-center rounded-full px-3 py-0.5 text-xs font-semibold ${getStatusBadge(animal.status)}`}>{getStatusLabel(animal.status)}</span>
+              <span className={`inline-flex items-center rounded-full px-3 py-0.5 text-xs font-semibold ${STATUS_BADGE[animal.status]}`}>{STATUS_LABEL[animal.status]}</span>
             </div>
 
             <ul className="divide-y divide-neutral-100 px-6">
               <DetailRow icon={<Tag className="h-4 w-4" />} label="Identificacao" value={animal.identificacao} />
-              <DetailRow icon={<Users className="h-4 w-4" />} label="Categoria / Sexo" value={`${getCategoriaLabel(animal.categoria)} / ${animal.sexo}`} />
+              <DetailRow icon={<Users className="h-4 w-4" />} label="Categoria / Sexo" value={`${animal.categoria} / ${animal.sexo}`} />
               <DetailRow icon={<Palette className="h-4 w-4" />} label="Raca / Pelagem" value={`${getRacaNome(animal)} / ${animal.pelagem || "-"}`} />
               <DetailRow icon={<MapPin className="h-4 w-4" />} label="Propriedade" value={getAnimalPropriedadeNome(animal)} />
             </ul>
@@ -316,16 +309,4 @@ function getPropriedadeNome(movimentacao: MovimentacaoAnimal) {
   if (typeof movimentacao.propriedade === "string") return movimentacao.propriedade;
   if (movimentacao.propriedade?.nome) return movimentacao.propriedade.nome;
   return `Propriedade #${movimentacao.propriedadeId}`;
-}
-
-function getCategoriaLabel(categoria: CategoriaAnimal) {
-  return CATEGORIA_LABEL[categoria] ?? categoria;
-}
-
-function getStatusBadge(status: StatusAnimal) {
-  return STATUS_BADGE[status] ?? "bg-neutral-200 text-neutral-600";
-}
-
-function getStatusLabel(status: StatusAnimal) {
-  return STATUS_LABEL[status] ?? status;
 }

@@ -40,17 +40,6 @@ const INITIAL: AnimalFormState = {
 
 const CATEGORIAS: CategoriaAnimal[] = ["GARANHAO", "EGUA", "POTRO", "RECEPTORA"];
 const STATUS: StatusAnimal[] = ["ATIVO", "VENDIDO", "OBITO"];
-const CATEGORIA_LABEL: Record<CategoriaAnimal, string> = {
-  GARANHAO: "Garanhao",
-  EGUA: "Egua",
-  POTRO: "Potro",
-  RECEPTORA: "Receptora",
-};
-const STATUS_LABEL: Record<StatusAnimal, string> = {
-  ATIVO: "Ativo",
-  VENDIDO: "Vendido",
-  OBITO: "Obito",
-};
 const inputClass = "w-full rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20";
 
 export default function AnimalFormPage({ mode }: { mode: "create" | "edit" }) {
@@ -247,7 +236,7 @@ export default function AnimalFormPage({ mode }: { mode: "create" | "edit" }) {
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-4">
             <Select label="Categoria" value={form.categoria} onChange={(value) => update("categoria", value)} required>
               <option value="">Selecione...</option>
-              {CATEGORIAS.map((item) => <option key={item} value={item}>{CATEGORIA_LABEL[item]}</option>)}
+              {CATEGORIAS.map((item) => <option key={item} value={item}>{item}</option>)}
             </Select>
             <Select label="Sexo" value={form.sexo} onChange={(value) => update("sexo", value)} required>
               <option value="">Selecione...</option>
@@ -282,7 +271,7 @@ export default function AnimalFormPage({ mode }: { mode: "create" | "edit" }) {
         <Section title="Status e Biografia">
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-[220px_1fr]">
             <Select label="Status" value={form.status} onChange={(value) => update("status", value)} required>
-              {STATUS.map((item) => <option key={item} value={item}>{STATUS_LABEL[item]}</option>)}
+              {STATUS.map((item) => <option key={item} value={item}>{item}</option>)}
             </Select>
             <div className="space-y-1.5">
               <label htmlFor="biografia" className="block text-sm font-semibold text-neutral-700">Biografia</label>
