@@ -14,18 +14,19 @@ import {
   listarPropriedades,
   listarProprietariosDaPropriedade,
   type ProprietarioResumo,
+  type TipoPropriedade,
 } from "../../services/propriedades";
 
 interface PropriedadeForm {
   nome: string;
-  tipoPropriedade: string;
+  tipoPropriedade: TipoPropriedade | "";
   endereco: string;
   cidade: string;
   estado: string;
   celular: string;
   email: string;
   proprietarioId: string;
-  tipoVinculo: string;
+  tipoVinculo: TipoVinculoProprietario;
 }
 
 const INITIAL: PropriedadeForm = {
@@ -41,6 +42,11 @@ const INITIAL: PropriedadeForm = {
 };
 
 const TIPOS_VINCULO: TipoVinculoProprietario[] = ["DONO", "ARRENDATARIO", "RESPONSAVEL", "SOCIO"];
+const TIPOS_PROPRIEDADE: Array<{ value: TipoPropriedade; label: string }> = [
+  { value: "HARAS", label: "Haras" },
+  { value: "CENTRO_DE_REPRODUCAO", label: "Centro de Reproducao" },
+  { value: "FAZENDA", label: "Fazenda" },
+];
 
 export default function EditarPropriedade() {
   const navigate = useNavigate();
@@ -96,7 +102,7 @@ export default function EditarPropriedade() {
           setTiposVinculo(createTiposVinculoState(proprietariosDaPropriedade, tipoVinculo));
           setForm({
             nome: propriedade.nome ?? "",
-            tipoPropriedade: propriedade.tipoPropriedade ?? "",
+            tipoPropriedade: normalizeTipoPropriedade(propriedade.tipoPropriedade),
             endereco: propriedade.endereco ?? "",
             cidade: propriedade.cidade ?? "",
             estado: propriedade.estado ?? "",
@@ -145,7 +151,7 @@ export default function EditarPropriedade() {
     try {
       await atualizarPropriedade(id, {
         nome: form.nome,
-        tipoPropriedade: form.tipoPropriedade,
+        tipoPropriedade: form.tipoPropriedade as TipoPropriedade,
         endereco: form.endereco,
         cidade: form.cidade,
         estado: form.estado,
@@ -309,9 +315,11 @@ export default function EditarPropriedade() {
                 disabled={isLoading}
               >
                 <option value="">Selecione...</option>
-                <option value="Haras">Haras</option>
-                <option value="Centro_de_Reproducao">Centro de Reproducao</option>
-                <option value="Fazenda">Fazenda</option>
+                {TIPOS_PROPRIEDADE.map((tipo) => (
+                  <option key={tipo.value} value={tipo.value}>
+                    {tipo.label}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -524,6 +532,18 @@ export default function EditarPropriedade() {
 
 function normalizeTipoVinculo(value: unknown): TipoVinculoProprietario {
   return TIPOS_VINCULO.includes(value as TipoVinculoProprietario) ? (value as TipoVinculoProprietario) : "DONO";
+}
+
+function normalizeTipoPropriedade(value: unknown): TipoPropriedade | "" {
+  if (TIPOS_PROPRIEDADE.some((tipo) => tipo.value === value)) return value as TipoPropriedade;
+
+  const legacyMap: Record<string, TipoPropriedade> = {
+    Haras: "HARAS",
+    Centro_de_Reproducao: "CENTRO_DE_REPRODUCAO",
+    Fazenda: "FAZENDA",
+  };
+
+  return typeof value === "string" ? legacyMap[value] ?? "" : "";
 }
 
 function createTiposVinculoState(

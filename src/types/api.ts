@@ -1,6 +1,6 @@
-export type CategoriaAnimal = "Garanhao" | "Egua" | "Potro" | "Receptora";
+export type CategoriaAnimal = "GARANHAO" | "EGUA" | "POTRO" | "RECEPTORA";
 export type SexoAnimal = "M" | "F";
-export type StatusAnimal = "ativo" | "vendido" | "obito";
+export type StatusAnimal = "ATIVO" | "VENDIDO" | "OBITO";
 export type TipoDocumento = "CPF" | "CNPJ";
 export type StatusNumerico = 0 | 1;
 

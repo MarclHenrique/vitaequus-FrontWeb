@@ -1,18 +1,21 @@
 import { getAuthorizationHeader } from "../lib/auth";
+import type { TipoVinculoProprietario } from "./proprietarios";
 
 const API_BASE_URL = "http://localhost:8081";
 const PROPRIEDADES_ENDPOINT = `${API_BASE_URL}/api/v1/propriedades`;
 
+export type TipoPropriedade = "HARAS" | "CENTRO_DE_REPRODUCAO" | "FAZENDA";
+
 export interface PropriedadePayload {
   nome: string;
-  tipoPropriedade: string;
+  tipoPropriedade: TipoPropriedade;
   endereco: string;
   cidade: string;
   estado: string;
   celular: string;
   email: string;
   proprietarioId?: number;
-  tipoVinculo?: string;
+  tipoVinculo?: TipoVinculoProprietario;
 }
 
 export interface Propriedade extends PropriedadePayload {
@@ -34,7 +37,7 @@ export interface ProprietarioResumo {
   nome?: string;
   nrDocumento?: string;
   email?: string;
-  tipoVinculo?: string;
+  tipoVinculo?: TipoVinculoProprietario;
 }
 
 async function parseResponse(response: Response) {
@@ -184,9 +187,9 @@ function mapProprietarioResumo(item: unknown): ProprietarioResumo {
           : undefined,
     tipoVinculo:
       typeof record.tipoVinculo === "string"
-        ? record.tipoVinculo
+        ? (record.tipoVinculo as TipoVinculoProprietario)
         : typeof record.TIPO_VINCULO === "string"
-          ? record.TIPO_VINCULO
+          ? (record.TIPO_VINCULO as TipoVinculoProprietario)
           : undefined,
   };
 }

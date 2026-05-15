@@ -34,12 +34,23 @@ const INITIAL: AnimalFormState = {
   propriedadeId: "",
   proprietarioId: "",
   cuidadorPropriedadeId: "",
-  status: "ativo",
+  status: "ATIVO",
   biografia: "",
 };
 
-const CATEGORIAS: CategoriaAnimal[] = ["Garanhao", "Egua", "Potro", "Receptora"];
-const STATUS: StatusAnimal[] = ["ativo", "vendido", "obito"];
+const CATEGORIAS: CategoriaAnimal[] = ["GARANHAO", "EGUA", "POTRO", "RECEPTORA"];
+const STATUS: StatusAnimal[] = ["ATIVO", "VENDIDO", "OBITO"];
+const CATEGORIA_LABEL: Record<CategoriaAnimal, string> = {
+  GARANHAO: "Garanhao",
+  EGUA: "Egua",
+  POTRO: "Potro",
+  RECEPTORA: "Receptora",
+};
+const STATUS_LABEL: Record<StatusAnimal, string> = {
+  ATIVO: "Ativo",
+  VENDIDO: "Vendido",
+  OBITO: "Obito",
+};
 const inputClass = "w-full rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20";
 
 export default function AnimalFormPage({ mode }: { mode: "create" | "edit" }) {
@@ -113,7 +124,7 @@ export default function AnimalFormPage({ mode }: { mode: "create" | "edit" }) {
           propriedadeId: animal.propriedadeId ? String(animal.propriedadeId) : "",
           proprietarioId: animal.proprietarioId ? String(animal.proprietarioId) : "",
           cuidadorPropriedadeId: animal.cuidadorPropriedadeId ? String(animal.cuidadorPropriedadeId) : "",
-          status: animal.status ?? "ativo",
+          status: animal.status ?? "ATIVO",
           biografia: animal.biografia ?? "",
         });
         if (animal.fotoUrl) setFotoPreview(animal.fotoUrl);
@@ -139,8 +150,8 @@ export default function AnimalFormPage({ mode }: { mode: "create" | "edit" }) {
   const update = (field: keyof AnimalFormState, value: string) => {
     setForm((prev) => {
       const next = { ...prev, [field]: value };
-      if (field === "categoria" && value === "Garanhao") next.sexo = "M";
-      if (field === "categoria" && (value === "Egua" || value === "Receptora")) next.sexo = "F";
+      if (field === "categoria" && value === "GARANHAO") next.sexo = "M";
+      if (field === "categoria" && (value === "EGUA" || value === "RECEPTORA")) next.sexo = "F";
       if (field === "propriedadeId") next.cuidadorPropriedadeId = "";
       return next;
     });
@@ -236,7 +247,7 @@ export default function AnimalFormPage({ mode }: { mode: "create" | "edit" }) {
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-4">
             <Select label="Categoria" value={form.categoria} onChange={(value) => update("categoria", value)} required>
               <option value="">Selecione...</option>
-              {CATEGORIAS.map((item) => <option key={item} value={item}>{item}</option>)}
+              {CATEGORIAS.map((item) => <option key={item} value={item}>{CATEGORIA_LABEL[item]}</option>)}
             </Select>
             <Select label="Sexo" value={form.sexo} onChange={(value) => update("sexo", value)} required>
               <option value="">Selecione...</option>
@@ -271,7 +282,7 @@ export default function AnimalFormPage({ mode }: { mode: "create" | "edit" }) {
         <Section title="Status e Biografia">
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-[220px_1fr]">
             <Select label="Status" value={form.status} onChange={(value) => update("status", value)} required>
-              {STATUS.map((item) => <option key={item} value={item}>{item}</option>)}
+              {STATUS.map((item) => <option key={item} value={item}>{STATUS_LABEL[item]}</option>)}
             </Select>
             <div className="space-y-1.5">
               <label htmlFor="biografia" className="block text-sm font-semibold text-neutral-700">Biografia</label>
@@ -308,8 +319,8 @@ async function carregarVinculos(cuidadores: Cuidador[]) {
 }
 
 function validateAnimal(form: AnimalFormState) {
-  if (form.categoria === "Garanhao" && form.sexo !== "M") return "Garanhao exige sexo M.";
-  if ((form.categoria === "Egua" || form.categoria === "Receptora") && form.sexo !== "F") return "Egua e Receptora exigem sexo F.";
+  if (form.categoria === "GARANHAO" && form.sexo !== "M") return "Garanhao exige sexo M.";
+  if ((form.categoria === "EGUA" || form.categoria === "RECEPTORA") && form.sexo !== "F") return "Egua e Receptora exigem sexo F.";
   return "";
 }
 
