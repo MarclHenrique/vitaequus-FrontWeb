@@ -12,15 +12,15 @@ import { listarPropriedades, type Propriedade } from "../../services/propriedade
 import type { Animal, MovimentacaoAnimal, TimelineEvento } from "../../types/api";
 
 const STATUS_BADGE = {
-  ativo: "bg-brand-green/20 text-green-800",
-  vendido: "bg-blue-100 text-blue-700",
-  obito: "bg-neutral-200 text-neutral-600",
+  ATIVO: "bg-brand-green/20 text-green-800",
+  VENDIDO: "bg-blue-100 text-blue-700",
+  OBITO: "bg-neutral-200 text-neutral-600",
 };
 
 const STATUS_LABEL = {
-  ativo: "Ativo",
-  vendido: "Vendido",
-  obito: "Obito",
+  ATIVO: "Ativo",
+  VENDIDO: "Vendido",
+  OBITO: "Obito",
 };
 
 export default function PerfilAnimal() {

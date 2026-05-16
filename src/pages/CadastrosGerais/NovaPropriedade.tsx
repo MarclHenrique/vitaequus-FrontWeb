@@ -5,20 +5,21 @@ import {
   combinarComProprietariosRecentes,
   listarProprietarios,
   removerProprietarioRecente,
+  type TipoVinculoProprietario,
   type Proprietario,
 } from "../../services/proprietarios";
-import { cadastrarPropriedade } from "../../services/propriedades";
+import { cadastrarPropriedade, type TipoPropriedade } from "../../services/propriedades";
 
 interface PropriedadeForm {
   nome: string;
-  tipoPropriedade: string;
+  tipoPropriedade: "" | TipoPropriedade;
   endereco: string;
   cidade: string;
   estado: string;
   celular: string;
   email: string;
   proprietarioId: string;
-  tipoVinculo: string;
+  tipoVinculo: TipoVinculoProprietario;
 }
 
 const INITIAL: PropriedadeForm = {
@@ -85,7 +86,7 @@ export default function NovaPropriedade() {
 
       await cadastrarPropriedade({
         nome: form.nome,
-        tipoPropriedade: form.tipoPropriedade,
+        tipoPropriedade: requireTipoPropriedade(form.tipoPropriedade),
         endereco: form.endereco,
         cidade: form.cidade,
         estado: form.estado,
@@ -320,4 +321,9 @@ export default function NovaPropriedade() {
       </form>
     </div>
   );
+}
+
+function requireTipoPropriedade(value: "" | TipoPropriedade): TipoPropriedade {
+  if (!value) throw new Error("Selecione o tipo de propriedade.");
+  return value;
 }

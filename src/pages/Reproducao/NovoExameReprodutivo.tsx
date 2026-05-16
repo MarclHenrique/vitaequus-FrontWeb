@@ -1,312 +1,303 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Save } from "lucide-react";
-
-/* ─────────────────────── Tipos ─────────────────────── */
+import { getLoggedUser } from "../../lib/auth";
+import { listarAnimais } from "../../services/animalService";
+import {
+  atualizarExameReprodutivo,
+  buscarExameReprodutivo,
+  criarExameReprodutivo,
+  type CorpoLuteo,
+  type EdemaUterino,
+} from "../../services/examesReprodutivos";
+import { listarInsumos, type Insumo } from "../../services/insumos";
+import { listarPropriedades, type Propriedade } from "../../services/propriedades";
+import type { Animal } from "../../types/api";
 
 interface ExameForm {
-    animalId: string;
-    dataHora: string;
-    propriedade: string;
-    diametroFolicular: string;
-    edemaUterino: string;
-    corpoLuteo: string;
-    insumo: string;
-    observacoes: string;
+  animalId: string;
+  propriedadeId: string;
+  dataHora: string;
+  diametroFolicular: string;
+  edemaUterino: "" | EdemaUterino;
+  corpoLuteo: "" | CorpoLuteo;
+  insumoId: string;
+  observacoes: string;
 }
 
-const INITIAL_STATE: ExameForm = {
-    animalId: "",
-    dataHora: "",
-    propriedade: "",
-    diametroFolicular: "",
-    edemaUterino: "",
-    corpoLuteo: "",
-    insumo: "",
-    observacoes: "",
+const INITIAL_FORM: ExameForm = {
+  animalId: "",
+  propriedadeId: "",
+  dataHora: "",
+  diametroFolicular: "",
+  edemaUterino: "",
+  corpoLuteo: "",
+  insumoId: "",
+  observacoes: "",
 };
 
-/* ─────────────────────── Componente ─────────────────────── */
+const EDEMA_OPTIONS: { value: EdemaUterino; label: string }[] = [
+  { value: "AUSENTE", label: "Ausente" },
+  { value: "GRAU_1", label: "Grau 1" },
+  { value: "GRAU_2", label: "Grau 2" },
+  { value: "GRAU_3", label: "Grau 3" },
+  { value: "GRAU_4", label: "Grau 4" },
+  { value: "GRAU_5", label: "Grau 5" },
+];
+
+const CORPO_LUTEO_OPTIONS: { value: CorpoLuteo; label: string }[] = [
+  { value: "AUSENTE", label: "Ausente" },
+  { value: "OVARIO_ESQUERDO", label: "Ovario esquerdo" },
+  { value: "OVARIO_DIREITO", label: "Ovario direito" },
+  { value: "AMBOS", label: "Ambos" },
+];
+
+const inputClass =
+  "w-full rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20";
 
 export default function NovoExameReprodutivo() {
-    const navigate = useNavigate();
+  const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
+  const isEditing = Boolean(id);
+  const usuarioLogado = getLoggedUser();
+  const [form, setForm] = useState<ExameForm>(INITIAL_FORM);
+  const [animais, setAnimais] = useState<Animal[]>([]);
+  const [propriedades, setPropriedades] = useState<Propriedade[]>([]);
+  const [insumos, setInsumos] = useState<Insumo[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [successMsg, setSuccessMsg] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
 
-    // Mock do usuário logado (veterinário)
-    const usuarioLogado = { id: 1, nome: "Dr. Carlos" };
+  useEffect(() => {
+    let isMounted = true;
 
-    const [form, setForm] = useState<ExameForm>(INITIAL_STATE);
+    async function carregarDados() {
+      setIsLoading(true);
+      setErrorMsg("");
 
-    /** Atualiza um campo do formulário */
-    const update = (field: keyof ExameForm, value: string) =>
-        setForm((prev) => ({ ...prev, [field]: value }));
+      try {
+        const [animaisData, propriedadesData, insumosData, exameData] = await Promise.all([
+          listarAnimais(),
+          listarPropriedades(),
+          listarInsumos(),
+          id ? buscarExameReprodutivo(id) : Promise.resolve(null),
+        ]);
 
-    /** Simula envio para a API */
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        const payload = {
-            ...form,
-            fktb06idVeterinario: usuarioLogado.id,
-        };
-        console.log("📤 Dados do Exame Reprodutivo:", JSON.stringify(payload, null, 2));
-        alert("Exame salvo com sucesso! (verifique o console)");
+        if (!isMounted) return;
+        setAnimais(animaisData);
+        setPropriedades(propriedadesData);
+        setInsumos(insumosData);
+
+        if (exameData) {
+          setForm({
+            animalId: String(exameData.animalId ?? getNestedId(exameData.animal) ?? ""),
+            propriedadeId: String(exameData.propriedadeId ?? getNestedId(exameData.propriedade) ?? ""),
+            dataHora: toDatetimeLocal(exameData.dataHora),
+            diametroFolicular: exameData.diametroFolicular != null ? String(exameData.diametroFolicular) : "",
+            edemaUterino: exameData.edemaUterino ?? "",
+            corpoLuteo: exameData.corpoLuteo ?? "",
+            insumoId: exameData.insumoId != null ? String(exameData.insumoId) : "",
+            observacoes: exameData.observacoes ?? "",
+          });
+        }
+      } catch (error) {
+        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar os dados do exame.");
+      } finally {
+        if (isMounted) setIsLoading(false);
+      }
+    }
+
+    void carregarDados();
+    return () => {
+      isMounted = false;
     };
+  }, [id]);
 
-    return (
-        <div className="space-y-6">
-            {/* ── Botão Voltar ── */}
-            <button
-                type="button"
-                onClick={() => navigate(-1)}
-                className="inline-flex items-center gap-2 text-sm font-medium text-gray-500 transition-colors hover:text-brand-blue"
-            >
-                <ArrowLeft className="h-4 w-4" />
-                Voltar
-            </button>
+  const updateForm = (field: keyof ExameForm, value: string) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  };
 
-            {/* ── Cabeçalho ── */}
-            <div>
-                <h1 className="text-2xl font-bold text-brand-blue">
-                    Novo Exame Reprodutivo
-                </h1>
-                <p className="mt-1 text-sm text-neutral-500">
-                    Registre o monitoramento folicular e acompanhamento de ciclo.
-                </p>
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setIsSaving(true);
+    setSuccessMsg("");
+    setErrorMsg("");
+
+    try {
+      const diametroFolicular = parseOptionalPositiveNumber(form.diametroFolicular);
+      const commonPayload = {
+        diametroFolicular,
+        edemaUterino: form.edemaUterino || undefined,
+        corpoLuteo: form.corpoLuteo || undefined,
+        insumoId: form.insumoId ? Number(form.insumoId) : null,
+        observacoes: form.observacoes,
+      };
+
+      if (isEditing && id) {
+        await atualizarExameReprodutivo(id, commonPayload);
+        setSuccessMsg("Exame reprodutivo atualizado com sucesso.");
+        window.setTimeout(() => navigate("/reproducao/exames"), 900);
+        return;
+      }
+
+      await criarExameReprodutivo({
+        animalId: requireNumber(form.animalId, "Selecione o animal."),
+        propriedadeId: requireNumber(form.propriedadeId, "Selecione a propriedade."),
+        dataHora: parseLocalDateTime(form.dataHora),
+        ...commonPayload,
+      });
+      setSuccessMsg("Exame reprodutivo cadastrado com sucesso.");
+      window.setTimeout(() => navigate("/reproducao/exames"), 900);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel salvar o exame reprodutivo.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <button type="button" onClick={() => navigate(-1)} className="inline-flex items-center gap-2 text-sm font-medium text-gray-500 transition-colors hover:text-brand-blue">
+        <ArrowLeft className="h-4 w-4" />
+        Voltar
+      </button>
+
+      <div>
+        <h1 className="text-2xl font-bold text-brand-blue">{isEditing ? "Editar Exame Reprodutivo" : "Novo Exame Reprodutivo"}</h1>
+        <p className="mt-1 text-sm text-neutral-500">Monitoramento folicular e acompanhamento de ciclo.</p>
+      </div>
+
+      {(successMsg || errorMsg || isLoading) && (
+        <div className="mx-auto max-w-4xl space-y-2">
+          {isLoading && <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">Carregando dados...</div>}
+          {successMsg && <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">{successMsg}</div>}
+          {errorMsg && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{errorMsg}</div>}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="mx-auto max-w-4xl rounded-xl border border-neutral-200 bg-white shadow-sm">
+        <div className="space-y-5 border-b border-neutral-100 p-6">
+          <h2 className="text-lg font-semibold text-brand-blue">Dados Gerais</h2>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <Select id="animal" label="Animal" value={form.animalId} onChange={(value) => updateForm("animalId", value)} required disabled={isLoading || isEditing}>
+              <option value="">{isLoading ? "Carregando..." : "Selecione o animal..."}</option>
+              {animais.map((animal) => <option key={animal.id} value={animal.id}>{animal.nome || animal.identificacao}</option>)}
+            </Select>
+
+            <Select id="propriedade" label="Propriedade" value={form.propriedadeId} onChange={(value) => updateForm("propriedadeId", value)} required disabled={isLoading || isEditing}>
+              <option value="">{isLoading ? "Carregando..." : "Selecione a propriedade..."}</option>
+              {propriedades.map((propriedade) => <option key={propriedade.id} value={propriedade.id}>{propriedade.nome}</option>)}
+            </Select>
+
+            <div className="space-y-1.5">
+              <label htmlFor="veterinario" className="block text-sm font-semibold text-neutral-700">Veterinario Responsavel</label>
+              <input id="veterinario" type="text" value={usuarioLogado?.nome ?? usuarioLogado?.email ?? "Usuario logado"} disabled className="w-full cursor-not-allowed rounded-lg border border-gray-200 bg-gray-100 px-4 py-2.5 text-sm text-gray-500 outline-none" />
             </div>
 
-            {/* ── Card do Formulário ── */}
-            <form
-                onSubmit={handleSubmit}
-                className="mx-auto max-w-4xl rounded-xl border border-neutral-200 bg-white shadow-sm"
-            >
-                {/* ─── Seção 1: Dados Gerais ─── */}
-                <div className="border-b border-neutral-100 p-6 space-y-5">
-                    <h2 className="text-lg font-semibold text-brand-blue">
-                        Dados Gerais
-                    </h2>
-
-                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                        {/* Animal */}
-                        <div className="space-y-1.5">
-                            <label
-                                htmlFor="animal"
-                                className="block text-sm font-semibold text-neutral-700"
-                            >
-                                Animal (Doadora / Égua)
-                            </label>
-                            <select
-                                id="animal"
-                                value={form.animalId}
-                                onChange={(e) => update("animalId", e.target.value)}
-                                className="w-full rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
-                            >
-                                <option value="">Selecione o animal…</option>
-                                <option value="1">Estrela Dalva (Box 05)</option>
-                                <option value="2">Princesa (Box 12)</option>
-                            </select>
-                        </div>
-
-                        {/* Data e Hora */}
-                        <div className="space-y-1.5">
-                            <label
-                                htmlFor="dataHora"
-                                className="block text-sm font-semibold text-neutral-700"
-                            >
-                                Data e Hora
-                            </label>
-                            <input
-                                id="dataHora"
-                                type="datetime-local"
-                                value={form.dataHora}
-                                onChange={(e) => update("dataHora", e.target.value)}
-                                className="w-full rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
-                            />
-                        </div>
-
-                        {/* Propriedade */}
-                        <div className="space-y-1.5">
-                            <label
-                                htmlFor="propriedade"
-                                className="block text-sm font-semibold text-neutral-700"
-                            >
-                                Propriedade / Haras
-                            </label>
-                            <select
-                                id="propriedade"
-                                value={form.propriedade}
-                                onChange={(e) => update("propriedade", e.target.value)}
-                                className="w-full rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
-                            >
-                                <option value="">Selecione a propriedade…</option>
-                                <option value="fbe">Fazenda Boa Esperança</option>
-                                <option value="crc">Centro de Reprodução Central</option>
-                            </select>
-                        </div>
-
-                        {/* Veterinário Responsável */}
-                        <div className="space-y-1.5">
-                            <label
-                                htmlFor="veterinario"
-                                className="block text-sm font-semibold text-neutral-700"
-                            >
-                                Veterinário Responsável
-                            </label>
-                            <input
-                                id="veterinario"
-                                type="text"
-                                value={usuarioLogado.nome}
-                                disabled
-                                className="w-full rounded-lg border border-gray-200 bg-gray-100 px-4 py-2.5 text-sm text-gray-500 cursor-not-allowed outline-none"
-                            />
-                        </div>
-                    </div>
-                </div>
-
-                {/* ─── Seção 2: Monitoramento Folicular ─── */}
-                <div className="border-b border-neutral-100 p-6 space-y-5">
-                    <h2 className="text-lg font-semibold text-brand-blue">
-                        Dados do Ultrassom
-                    </h2>
-
-                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-                        {/* Diâmetro */}
-                        <div className="space-y-1.5">
-                            <label
-                                htmlFor="diametro"
-                                className="block text-sm font-semibold text-neutral-700"
-                            >
-                                Diâmetro Folicular
-                            </label>
-                            <div className="relative">
-                                <input
-                                    id="diametro"
-                                    type="number"
-                                    min={0}
-                                    step={0.1}
-                                    placeholder="Ex: 35"
-                                    value={form.diametroFolicular}
-                                    onChange={(e) =>
-                                        update("diametroFolicular", e.target.value)
-                                    }
-                                    className="w-full rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 pr-12 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
-                                />
-                                <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-neutral-400">
-                                    mm
-                                </span>
-                            </div>
-                        </div>
-
-                        {/* Edema Uterino */}
-                        <div className="space-y-1.5">
-                            <label
-                                htmlFor="edema"
-                                className="block text-sm font-semibold text-neutral-700"
-                            >
-                                Edema Uterino
-                            </label>
-                            <select
-                                id="edema"
-                                value={form.edemaUterino}
-                                onChange={(e) => update("edemaUterino", e.target.value)}
-                                className="w-full rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
-                            >
-                                <option value="">Selecione…</option>
-                                <option>Ausente</option>
-                                <option>Grau 1</option>
-                                <option>Grau 2</option>
-                                <option>Grau 3</option>
-                                <option>Grau 4</option>
-                            </select>
-                        </div>
-
-                        {/* Corpo Lúteo */}
-                        <div className="space-y-1.5">
-                            <label
-                                htmlFor="corpoLuteo"
-                                className="block text-sm font-semibold text-neutral-700"
-                            >
-                                Corpo Lúteo
-                            </label>
-                            <select
-                                id="corpoLuteo"
-                                value={form.corpoLuteo}
-                                onChange={(e) => update("corpoLuteo", e.target.value)}
-                                className="w-full rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
-                            >
-                                <option value="">Selecione…</option>
-                                <option>Ausente</option>
-                                <option>Presente - Ovário Esquerdo (OE)</option>
-                                <option>Presente - Ovário Direito (OD)</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                {/* ─── Seção 3: Insumos e Observações ─── */}
-                <div className="border-b border-neutral-100 p-6 space-y-5">
-                    <h2 className="text-lg font-semibold text-brand-blue">
-                        Insumos e Observações
-                    </h2>
-
-                    <div className="grid grid-cols-1 gap-5">
-                        {/* Insumo */}
-                        <div className="space-y-1.5">
-                            <label
-                                htmlFor="insumo"
-                                className="block text-sm font-semibold text-neutral-700"
-                            >
-                                Insumo / Indutor de Ovulação{" "}
-                                <span className="font-normal text-neutral-400">(opcional)</span>
-                            </label>
-                            <select
-                                id="insumo"
-                                value={form.insumo}
-                                onChange={(e) => update("insumo", e.target.value)}
-                                className="w-full rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
-                            >
-                                <option value="">Nenhum</option>
-                                <option>Deslorelina</option>
-                                <option>hCG</option>
-                            </select>
-                        </div>
-
-                        {/* Observações */}
-                        <div className="space-y-1.5">
-                            <label
-                                htmlFor="obs"
-                                className="block text-sm font-semibold text-neutral-700"
-                            >
-                                Observações
-                            </label>
-                            <textarea
-                                id="obs"
-                                rows={4}
-                                placeholder="Anotações e peculiaridades do exame…"
-                                value={form.observacoes}
-                                onChange={(e) => update("observacoes", e.target.value)}
-                                className="w-full rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition resize-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
-                            />
-                        </div>
-                    </div>
-                </div>
-
-                {/* ─── Rodapé: Ações ─── */}
-                <div className="flex items-center justify-end gap-4 bg-neutral-50 px-6 py-4 rounded-b-xl">
-                    <button
-                        type="button"
-                        onClick={() => navigate(-1)}
-                        className="rounded-lg px-5 py-2.5 text-sm font-semibold text-gray-600 transition-colors hover:bg-gray-100"
-                    >
-                        Cancelar
-                    </button>
-                    <button
-                        type="submit"
-                        className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-blue/90 active:scale-[0.98]"
-                    >
-                        <Save className="h-4 w-4" />
-                        Salvar Exame
-                    </button>
-                </div>
-            </form>
+            <Input id="dataHora" label="Data e Hora" type="datetime-local" value={form.dataHora} onChange={(value) => updateForm("dataHora", value)} required disabled={isEditing} />
+          </div>
         </div>
-    );
+
+        <div className="space-y-5 border-b border-neutral-100 p-6">
+          <h2 className="text-lg font-semibold text-brand-blue">Monitoramento Folicular</h2>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+            <Input id="diametroFolicular" label="Diametro Folicular" type="number" value={form.diametroFolicular} onChange={(value) => updateForm("diametroFolicular", value)} min="0" step="0.1" placeholder="Ex: 35" />
+
+            <Select id="edemaUterino" label="Edema Uterino" value={form.edemaUterino} onChange={(value) => updateForm("edemaUterino", value)}>
+              <option value="">Selecione...</option>
+              {EDEMA_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+            </Select>
+
+            <Select id="corpoLuteo" label="Corpo Luteo" value={form.corpoLuteo} onChange={(value) => updateForm("corpoLuteo", value)}>
+              <option value="">Selecione...</option>
+              {CORPO_LUTEO_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+            </Select>
+          </div>
+        </div>
+
+        <div className="space-y-5 border-b border-neutral-100 p-6">
+          <h2 className="text-lg font-semibold text-brand-blue">Insumos e Observacoes</h2>
+          <Select id="insumo" label="Insumo opcional" value={form.insumoId} onChange={(value) => updateForm("insumoId", value)} disabled={isLoading}>
+            <option value="">{isLoading ? "Carregando..." : "Nenhum"}</option>
+            {insumos.map((insumo) => <option key={insumo.id} value={insumo.id}>{insumo.nomeComercial}</option>)}
+          </Select>
+          <Textarea id="observacoes" label="Observacoes" value={form.observacoes} onChange={(value) => updateForm("observacoes", value)} rows={4} />
+        </div>
+
+        <div className="flex items-center justify-end gap-4 rounded-b-xl bg-neutral-50 px-6 py-4">
+          <button type="button" onClick={() => navigate(-1)} className="rounded-lg px-5 py-2.5 text-sm font-semibold text-gray-600 transition-colors hover:bg-gray-100">
+            Cancelar
+          </button>
+          <button type="submit" disabled={isSaving || isLoading} className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-blue/90 disabled:opacity-70">
+            <Save className="h-4 w-4" />
+            {isSaving ? "Salvando..." : "Salvar Exame"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function requireNumber(value: string, message: string) {
+  if (!value) throw new Error(message);
+  return Number(value);
+}
+
+function parseOptionalPositiveNumber(value: string) {
+  if (!value) return undefined;
+  const number = Number(value);
+  if (!Number.isFinite(number) || number <= 0) {
+    throw new Error("Diametro folicular deve ser um numero positivo.");
+  }
+  return number;
+}
+
+function parseLocalDateTime(value: string) {
+  if (!value) throw new Error("Informe data e hora do exame.");
+  return value.length === 16 ? `${value}:00` : value;
+}
+
+function toDatetimeLocal(value?: string) {
+  if (!value) return "";
+  return value.slice(0, 16);
+}
+
+function getNestedId(value: unknown) {
+  if (value && typeof value === "object") {
+    const id = (value as { id?: unknown }).id;
+    return typeof id === "number" ? id : undefined;
+  }
+
+  return undefined;
+}
+
+function Input({ id, label, value, onChange, type = "text", required = false, disabled = false, placeholder, min, step }: { id: string; label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; disabled?: boolean; placeholder?: string; min?: string; step?: string }) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-semibold text-neutral-700">{label}</label>
+      <input id={id} type={type} value={value} onChange={(event) => onChange(event.target.value)} required={required} disabled={disabled} placeholder={placeholder} min={min} step={step} className={inputClass} />
+    </div>
+  );
+}
+
+function Select({ id, label, value, onChange, children, required = false, disabled = false }: { id: string; label: string; value: string; onChange: (value: string) => void; children: React.ReactNode; required?: boolean; disabled?: boolean }) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-semibold text-neutral-700">{label}</label>
+      <select id={id} value={value} onChange={(event) => onChange(event.target.value)} required={required} disabled={disabled} className={inputClass}>
+        {children}
+      </select>
+    </div>
+  );
+}
+
+function Textarea({ id, label, value, onChange, rows }: { id: string; label: string; value: string; onChange: (value: string) => void; rows: number }) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-semibold text-neutral-700">{label}</label>
+      <textarea id={id} rows={rows} value={value} onChange={(event) => onChange(event.target.value)} className="w-full resize-none rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
+    </div>
+  );
 }
