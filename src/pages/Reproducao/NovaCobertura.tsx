@@ -1,300 +1,302 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Save } from "lucide-react";
-
-/* ─────────────────────── Tipos ─────────────────────── */
+import { getLoggedUser } from "../../lib/auth";
+import { listarAnimais } from "../../services/animalService";
+import {
+  atualizarCobertura,
+  buscarCobertura,
+  criarCobertura,
+  type TipoProcedimentoCobertura,
+  type TipoSemen,
+} from "../../services/coberturas";
+import { listarPropriedades, type Propriedade } from "../../services/propriedades";
+import type { Animal } from "../../types/api";
 
 interface CoberturaForm {
-    doadouraId: string;
-    garanhaoId: string;
-    dataHora: string;
-    tipoProcedimento: string;
-    tipoSemen: string;
-    propriedade: string;
-    observacoes: string;
+  doadoraAnimalId: string;
+  produtorAnimalId: string;
+  propriedadeId: string;
+  tipoProcedimento: "" | TipoProcedimentoCobertura;
+  tipoSemen: "" | TipoSemen;
+  dataHora: string;
+  observacoes: string;
 }
 
-const INITIAL_STATE: CoberturaForm = {
-    doadouraId: "",
-    garanhaoId: "",
-    dataHora: "",
-    tipoProcedimento: "",
-    tipoSemen: "",
-    propriedade: "",
-    observacoes: "",
+const INITIAL_FORM: CoberturaForm = {
+  doadoraAnimalId: "",
+  produtorAnimalId: "",
+  propriedadeId: "",
+  tipoProcedimento: "",
+  tipoSemen: "",
+  dataHora: "",
+  observacoes: "",
 };
 
-/* ─────────────────────── Componente ─────────────────────── */
+const TIPO_PROCEDIMENTO_OPTIONS: { value: TipoProcedimentoCobertura; label: string }[] = [
+  { value: "MONTA_NATURAL", label: "Monta Natural" },
+  { value: "IA", label: "Inseminacao Artificial" },
+  { value: "TE", label: "Transferencia de Embriao" },
+  { value: "ICSI", label: "ICSI" },
+];
+
+const TIPO_SEMEN_OPTIONS: { value: TipoSemen; label: string }[] = [
+  { value: "FRESCO", label: "Fresco" },
+  { value: "RESFRIADO", label: "Resfriado" },
+  { value: "CONGELADO", label: "Congelado" },
+];
+
+const inputClass =
+  "w-full rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20";
 
 export default function NovaCobertura() {
-    const navigate = useNavigate();
+  const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
+  const isEditing = Boolean(id);
+  const usuarioLogado = getLoggedUser();
+  const [form, setForm] = useState<CoberturaForm>(INITIAL_FORM);
+  const [animais, setAnimais] = useState<Animal[]>([]);
+  const [propriedades, setPropriedades] = useState<Propriedade[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [successMsg, setSuccessMsg] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
 
-    // Mock do usuário logado (veterinário)
-    const usuarioLogado = { id: 1, nome: "Dr. Carlos" };
+  useEffect(() => {
+    let isMounted = true;
 
-    const [form, setForm] = useState<CoberturaForm>(INITIAL_STATE);
+    async function carregarDados() {
+      setIsLoading(true);
+      setErrorMsg("");
 
-    const update = (field: keyof CoberturaForm, value: string) =>
-        setForm((prev) => ({ ...prev, [field]: value }));
+      try {
+        const [animaisData, propriedadesData, coberturaData] = await Promise.all([
+          listarAnimais(),
+          listarPropriedades(),
+          id ? buscarCobertura(id) : Promise.resolve(null),
+        ]);
 
-    /** Sêmen só faz sentido quando NÃO é Monta Natural */
-    const semenDisabled = form.tipoProcedimento === "Monta Natural";
+        if (!isMounted) return;
+        setAnimais(animaisData);
+        setPropriedades(propriedadesData);
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        const payload = {
-            ...form,
-            fktb06idVeterinario: usuarioLogado.id,
-            tipoSemen: semenDisabled ? "" : form.tipoSemen,
-        };
-        console.log("📤 Dados da Cobertura:", JSON.stringify(payload, null, 2));
-        alert("Registro salvo com sucesso! (verifique o console)");
+        if (coberturaData) {
+          setForm({
+            doadoraAnimalId: String(coberturaData.doadoraAnimalId ?? getNestedId(coberturaData.doadoraAnimal) ?? ""),
+            produtorAnimalId: String(coberturaData.produtorAnimalId ?? getNestedId(coberturaData.produtorAnimal) ?? ""),
+            propriedadeId: String(coberturaData.propriedadeId ?? getNestedId(coberturaData.propriedade) ?? ""),
+            tipoProcedimento: coberturaData.tipoProcedimento ?? "",
+            tipoSemen: coberturaData.tipoSemen ?? "",
+            dataHora: toDatetimeLocal(coberturaData.dataHora),
+            observacoes: coberturaData.observacoes ?? "",
+          });
+        }
+      } catch (error) {
+        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar os dados da cobertura.");
+      } finally {
+        if (isMounted) setIsLoading(false);
+      }
+    }
+
+    void carregarDados();
+    return () => {
+      isMounted = false;
     };
+  }, [id]);
 
-    /* ── Classes reutilizáveis ── */
-    const inputClass =
-        "w-full rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20";
-    const disabledClass =
-        "w-full rounded-lg border border-neutral-200 bg-neutral-100 px-4 py-2.5 text-sm text-neutral-400 outline-none cursor-not-allowed";
+  const doadoras = useMemo(() => animais.filter((animal) => animal.categoria === "EGUA" || animal.categoria === "RECEPTORA"), [animais]);
+  const produtores = useMemo(() => animais.filter((animal) => animal.categoria === "GARANHAO"), [animais]);
+  const semenDisabled = form.tipoProcedimento === "MONTA_NATURAL";
 
-    return (
-        <div className="space-y-6">
-            {/* ── Botão Voltar ── */}
-            <button
-                type="button"
-                onClick={() => navigate(-1)}
-                className="inline-flex items-center gap-2 text-sm font-medium text-gray-500 transition-colors hover:text-brand-blue"
-            >
-                <ArrowLeft className="h-4 w-4" />
-                Voltar
-            </button>
+  const updateForm = (field: keyof CoberturaForm, value: string) => {
+    setForm((prev) => ({
+      ...prev,
+      [field]: value,
+      ...(field === "tipoProcedimento" && value === "MONTA_NATURAL" ? { tipoSemen: "" } : {}),
+    }));
+  };
 
-            {/* ── Cabeçalho ── */}
-            <div>
-                <h1 className="text-2xl font-bold text-brand-blue">
-                    Registro de Cobertura / Inseminação
-                </h1>
-                <p className="mt-1 text-sm text-neutral-500">
-                    Registre os dados do cruzamento, garanhão e método utilizado.
-                </p>
-            </div>
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setIsSaving(true);
+    setSuccessMsg("");
+    setErrorMsg("");
 
-            {/* ── Card do Formulário ── */}
-            <form
-                onSubmit={handleSubmit}
-                className="mx-auto max-w-4xl rounded-xl border border-neutral-200 bg-white shadow-sm"
-            >
-                {/* ─── Seção 1: Animais Envolvidos ─── */}
-                <div className="border-b border-neutral-100 p-6 space-y-5">
-                    <h2 className="text-lg font-semibold text-brand-blue">
-                        Animais Envolvidos
-                    </h2>
+    try {
+      const tipoProcedimento = requireTipoProcedimento(form.tipoProcedimento);
+      const tipoSemen = buildTipoSemen(tipoProcedimento, form.tipoSemen);
+      const commonPayload = {
+        tipoProcedimento,
+        tipoSemen,
+        dataHora: parseLocalDateTime(form.dataHora),
+        observacoes: form.observacoes,
+      };
 
-                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                        {/* Doadora / Égua */}
-                        <div className="space-y-1.5">
-                            <label
-                                htmlFor="doadoura"
-                                className="block text-sm font-semibold text-neutral-700"
-                            >
-                                Doadora / Égua (Mãe)
-                            </label>
-                            <select
-                                id="doadoura"
-                                value={form.doadouraId}
-                                onChange={(e) => update("doadouraId", e.target.value)}
-                                className={inputClass}
-                            >
-                                <option value="">Selecione a égua…</option>
-                                <option value="1">Estrela Dalva (Box 05)</option>
-                                <option value="2">Princesa (Box 12)</option>
-                            </select>
-                        </div>
+      if (isEditing && id) {
+        await atualizarCobertura(id, commonPayload);
+        setSuccessMsg("Cobertura atualizada com sucesso.");
+        window.setTimeout(() => navigate("/reproducao/coberturas"), 900);
+        return;
+      }
 
-                        {/* Garanhão */}
-                        <div className="space-y-1.5">
-                            <label
-                                htmlFor="garanhao"
-                                className="block text-sm font-semibold text-neutral-700"
-                            >
-                                Produtor / Garanhão (Pai)
-                            </label>
-                            <select
-                                id="garanhao"
-                                value={form.garanhaoId}
-                                onChange={(e) => update("garanhaoId", e.target.value)}
-                                className={inputClass}
-                            >
-                                <option value="">Selecione o garanhão…</option>
-                                <option value="3">Trovão Negro</option>
-                                <option value="4">Campeão</option>
-                            </select>
-                        </div>
+      await criarCobertura({
+        doadoraAnimalId: requireNumber(form.doadoraAnimalId, "Selecione a doadora."),
+        produtorAnimalId: requireNumber(form.produtorAnimalId, "Selecione o produtor."),
+        propriedadeId: requireNumber(form.propriedadeId, "Selecione a propriedade."),
+        ...commonPayload,
+      });
+      setSuccessMsg("Cobertura cadastrada com sucesso.");
+      window.setTimeout(() => navigate("/reproducao/coberturas"), 900);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel salvar a cobertura.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
-                        {/* Veterinário Responsável */}
-                        <div className="space-y-1.5 sm:col-span-2">
-                            <label
-                                htmlFor="veterinario"
-                                className="block text-sm font-semibold text-neutral-700"
-                            >
-                                Veterinário Responsável
-                            </label>
-                            <input
-                                id="veterinario"
-                                type="text"
-                                value={usuarioLogado.nome}
-                                disabled
-                                className="w-full rounded-lg border border-gray-200 bg-gray-100 px-4 py-2.5 text-sm text-gray-500 cursor-not-allowed outline-none focus:ring-0"
-                            />
-                        </div>
-                    </div>
-                </div>
+  return (
+    <div className="space-y-6">
+      <button type="button" onClick={() => navigate(-1)} className="inline-flex items-center gap-2 text-sm font-medium text-gray-500 transition-colors hover:text-brand-blue">
+        <ArrowLeft className="h-4 w-4" />
+        Voltar
+      </button>
 
-                {/* ─── Seção 2: Detalhes do Procedimento ─── */}
-                <div className="border-b border-neutral-100 p-6 space-y-5">
-                    <h2 className="text-lg font-semibold text-brand-blue">
-                        Detalhes do Procedimento
-                    </h2>
+      <div>
+        <h1 className="text-2xl font-bold text-brand-blue">{isEditing ? "Editar Cobertura / Inseminacao" : "Nova Cobertura / Inseminacao"}</h1>
+        <p className="mt-1 text-sm text-neutral-500">Registro de IA, TE, ICSI ou monta natural.</p>
+      </div>
 
-                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-                        {/* Data e Hora */}
-                        <div className="space-y-1.5">
-                            <label
-                                htmlFor="dataHora"
-                                className="block text-sm font-semibold text-neutral-700"
-                            >
-                                Data e Hora
-                            </label>
-                            <input
-                                id="dataHora"
-                                type="datetime-local"
-                                value={form.dataHora}
-                                onChange={(e) => update("dataHora", e.target.value)}
-                                className={inputClass}
-                            />
-                        </div>
-
-                        {/* Tipo de Procedimento */}
-                        <div className="space-y-1.5">
-                            <label
-                                htmlFor="tipoProcedimento"
-                                className="block text-sm font-semibold text-neutral-700"
-                            >
-                                Tipo de Procedimento
-                            </label>
-                            <select
-                                id="tipoProcedimento"
-                                value={form.tipoProcedimento}
-                                onChange={(e) => {
-                                    update("tipoProcedimento", e.target.value);
-                                    if (e.target.value === "Monta Natural") {
-                                        update("tipoSemen", "");
-                                    }
-                                }}
-                                className={inputClass}
-                            >
-                                <option value="">Selecione…</option>
-                                <option>Monta Natural</option>
-                                <option>IA</option>
-                                <option>TE</option>
-                                <option>ICSI</option>
-                            </select>
-                        </div>
-
-                        {/* Tipo de Sêmen */}
-                        <div className="space-y-1.5">
-                            <label
-                                htmlFor="tipoSemen"
-                                className="block text-sm font-semibold text-neutral-700"
-                            >
-                                Tipo de Sêmen{" "}
-                                {semenDisabled && (
-                                    <span className="font-normal text-neutral-400">
-                                        (N/A para Monta Natural)
-                                    </span>
-                                )}
-                            </label>
-                            <select
-                                id="tipoSemen"
-                                value={semenDisabled ? "" : form.tipoSemen}
-                                onChange={(e) => update("tipoSemen", e.target.value)}
-                                disabled={semenDisabled}
-                                className={semenDisabled ? disabledClass : inputClass}
-                            >
-                                <option value="">Selecione…</option>
-                                <option>Fresco</option>
-                                <option>Resfriado</option>
-                                <option>Congelado</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                {/* ─── Seção 3: Local e Observações ─── */}
-                <div className="border-b border-neutral-100 p-6 space-y-5">
-                    <h2 className="text-lg font-semibold text-brand-blue">
-                        Local e Observações
-                    </h2>
-
-                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                        {/* Propriedade */}
-                        <div className="space-y-1.5">
-                            <label
-                                htmlFor="propriedade"
-                                className="block text-sm font-semibold text-neutral-700"
-                            >
-                                Propriedade / Haras
-                            </label>
-                            <select
-                                id="propriedade"
-                                value={form.propriedade}
-                                onChange={(e) => update("propriedade", e.target.value)}
-                                className={inputClass}
-                            >
-                                <option value="">Selecione…</option>
-                                <option value="fbe">Fazenda Boa Esperança</option>
-                                <option value="crc">Centro de Reprodução Central</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    {/* Observações */}
-                    <div className="space-y-1.5">
-                        <label
-                            htmlFor="obs"
-                            className="block text-sm font-semibold text-neutral-700"
-                        >
-                            Observações
-                        </label>
-                        <textarea
-                            id="obs"
-                            rows={4}
-                            placeholder="Particularidades do manejo reprodutivo…"
-                            value={form.observacoes}
-                            onChange={(e) => update("observacoes", e.target.value)}
-                            className="w-full rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition resize-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
-                        />
-                    </div>
-                </div>
-
-                {/* ─── Rodapé: Ações ─── */}
-                <div className="flex items-center justify-end gap-4 bg-neutral-50 px-6 py-4 rounded-b-xl">
-                    <button
-                        type="button"
-                        onClick={() => navigate(-1)}
-                        className="rounded-lg px-5 py-2.5 text-sm font-semibold text-gray-600 transition-colors hover:bg-gray-100"
-                    >
-                        Cancelar
-                    </button>
-                    <button
-                        type="submit"
-                        className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-blue/90 active:scale-[0.98]"
-                    >
-                        <Save className="h-4 w-4" />
-                        Salvar Registro
-                    </button>
-                </div>
-            </form>
+      {(successMsg || errorMsg || isLoading) && (
+        <div className="mx-auto max-w-4xl space-y-2">
+          {isLoading && <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">Carregando dados...</div>}
+          {successMsg && <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">{successMsg}</div>}
+          {errorMsg && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{errorMsg}</div>}
         </div>
-    );
+      )}
+
+      <form onSubmit={handleSubmit} className="mx-auto max-w-4xl rounded-xl border border-neutral-200 bg-white shadow-sm">
+        <div className="space-y-5 border-b border-neutral-100 p-6">
+          <h2 className="text-lg font-semibold text-brand-blue">Animais e Propriedade</h2>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <Select id="doadora" label="Doadora" value={form.doadoraAnimalId} onChange={(value) => updateForm("doadoraAnimalId", value)} required disabled={isLoading || isEditing}>
+              <option value="">{isLoading ? "Carregando..." : "Selecione a doadora..."}</option>
+              {doadoras.map((animal) => <option key={animal.id} value={animal.id}>{animal.nome || animal.identificacao}</option>)}
+            </Select>
+
+            <Select id="produtor" label="Produtor" value={form.produtorAnimalId} onChange={(value) => updateForm("produtorAnimalId", value)} required disabled={isLoading || isEditing}>
+              <option value="">{isLoading ? "Carregando..." : "Selecione o produtor..."}</option>
+              {produtores.map((animal) => <option key={animal.id} value={animal.id}>{animal.nome || animal.identificacao}</option>)}
+            </Select>
+
+            <Select id="propriedade" label="Propriedade" value={form.propriedadeId} onChange={(value) => updateForm("propriedadeId", value)} required disabled={isLoading || isEditing}>
+              <option value="">{isLoading ? "Carregando..." : "Selecione a propriedade..."}</option>
+              {propriedades.map((propriedade) => <option key={propriedade.id} value={propriedade.id}>{propriedade.nome}</option>)}
+            </Select>
+
+            <div className="space-y-1.5">
+              <label htmlFor="veterinario" className="block text-sm font-semibold text-neutral-700">Veterinario Responsavel</label>
+              <input id="veterinario" type="text" value={usuarioLogado?.nome ?? usuarioLogado?.email ?? "Usuario logado"} disabled className="w-full cursor-not-allowed rounded-lg border border-gray-200 bg-gray-100 px-4 py-2.5 text-sm text-gray-500 outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-5 border-b border-neutral-100 p-6">
+          <h2 className="text-lg font-semibold text-brand-blue">Procedimento</h2>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+            <Input id="dataHora" label="Data e Hora" type="datetime-local" value={form.dataHora} onChange={(value) => updateForm("dataHora", value)} required />
+
+            <Select id="tipoProcedimento" label="Tipo Procedimento" value={form.tipoProcedimento} onChange={(value) => updateForm("tipoProcedimento", value)} required>
+              <option value="">Selecione...</option>
+              {TIPO_PROCEDIMENTO_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+            </Select>
+
+            <Select id="tipoSemen" label="Tipo Semen" value={semenDisabled ? "" : form.tipoSemen} onChange={(value) => updateForm("tipoSemen", value)} required={!semenDisabled} disabled={semenDisabled}>
+              <option value="">{semenDisabled ? "Nao se aplica" : "Selecione..."}</option>
+              {TIPO_SEMEN_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+            </Select>
+          </div>
+        </div>
+
+        <div className="space-y-5 border-b border-neutral-100 p-6">
+          <h2 className="text-lg font-semibold text-brand-blue">Observacoes</h2>
+          <Textarea id="observacoes" label="Observacoes" value={form.observacoes} onChange={(value) => updateForm("observacoes", value)} rows={4} />
+        </div>
+
+        <div className="flex items-center justify-end gap-4 rounded-b-xl bg-neutral-50 px-6 py-4">
+          <button type="button" onClick={() => navigate(-1)} className="rounded-lg px-5 py-2.5 text-sm font-semibold text-gray-600 transition-colors hover:bg-gray-100">
+            Cancelar
+          </button>
+          <button type="submit" disabled={isSaving || isLoading} className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-blue/90 disabled:opacity-70">
+            <Save className="h-4 w-4" />
+            {isSaving ? "Salvando..." : "Salvar Cobertura"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function requireNumber(value: string, message: string) {
+  if (!value) throw new Error(message);
+  return Number(value);
+}
+
+function requireTipoProcedimento(value: "" | TipoProcedimentoCobertura): TipoProcedimentoCobertura {
+  if (!value) throw new Error("Selecione o tipo de procedimento.");
+  return value;
+}
+
+function buildTipoSemen(tipoProcedimento: TipoProcedimentoCobertura, tipoSemen: "" | TipoSemen) {
+  if (tipoProcedimento === "MONTA_NATURAL") return null;
+  if (!tipoSemen) throw new Error("Selecione o tipo de semen para IA, TE ou ICSI.");
+  return tipoSemen;
+}
+
+function parseLocalDateTime(value: string) {
+  if (!value) throw new Error("Informe data e hora da cobertura.");
+  return value.length === 16 ? `${value}:00` : value;
+}
+
+function toDatetimeLocal(value?: string) {
+  if (!value) return "";
+  return value.slice(0, 16);
+}
+
+function getNestedId(value: unknown) {
+  if (value && typeof value === "object") {
+    const id = (value as { id?: unknown }).id;
+    return typeof id === "number" ? id : undefined;
+  }
+
+  return undefined;
+}
+
+function Input({ id, label, value, onChange, type = "text", required = false }: { id: string; label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean }) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-semibold text-neutral-700">{label}</label>
+      <input id={id} type={type} value={value} onChange={(event) => onChange(event.target.value)} required={required} className={inputClass} />
+    </div>
+  );
+}
+
+function Select({ id, label, value, onChange, children, required = false, disabled = false }: { id: string; label: string; value: string; onChange: (value: string) => void; children: React.ReactNode; required?: boolean; disabled?: boolean }) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-semibold text-neutral-700">{label}</label>
+      <select id={id} value={value} onChange={(event) => onChange(event.target.value)} required={required} disabled={disabled} className={inputClass}>
+        {children}
+      </select>
+    </div>
+  );
+}
+
+function Textarea({ id, label, value, onChange, rows }: { id: string; label: string; value: string; onChange: (value: string) => void; rows: number }) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-semibold text-neutral-700">{label}</label>
+      <textarea id={id} rows={rows} value={value} onChange={(event) => onChange(event.target.value)} className="w-full resize-none rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
+    </div>
+  );
 }

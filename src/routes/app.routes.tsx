@@ -20,6 +20,7 @@ import EditarAnimal from "../pages/Animais/EditarAnimal";
 
 // Operacional - Reprodução
 import CentralReproducao from "../pages/Reproducao/CentralReproducao";
+import Coberturas from "../pages/Reproducao/Coberturas";
 import ExamesReprodutivos from "../pages/Reproducao/ExamesReprodutivos";
 import NovoExameReprodutivo from "../pages/Reproducao/NovoExameReprodutivo";
 import NovaCobertura from "../pages/Reproducao/NovaCobertura";
@@ -71,7 +72,9 @@ export default function AppRoutes() {
           <Route path="/reproducao/exames" element={<ExamesReprodutivos />} />
           <Route path="/reproducao/novo-exame" element={<NovoExameReprodutivo />} />
           <Route path="/reproducao/exames/:id/editar" element={<NovoExameReprodutivo />} />
+          <Route path="/reproducao/coberturas" element={<Coberturas />} />
           <Route path="/reproducao/nova-cobertura" element={<NovaCobertura />} />
+          <Route path="/reproducao/coberturas/:id/editar" element={<NovaCobertura />} />
           <Route path="/reproducao/diagnostico" element={<DiagnosticoGestacao />} />
           <Route path="/reproducao/checkup" element={<NovoCheckupGestacional />} />
           <Route path="/reproducao/parto" element={<RegistroParto />} />

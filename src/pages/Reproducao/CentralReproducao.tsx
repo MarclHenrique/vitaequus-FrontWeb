@@ -70,7 +70,7 @@ const ACOES_REPRODUTIVAS = [
     titulo: "Cobertura / Inseminacao",
     descricao: "IA, TE, ICSI, Monta Natural",
     icon: Heart,
-    rota: "/reproducao/nova-cobertura",
+    rota: "/reproducao/coberturas",
   },
   {
     titulo: "Gestacao",

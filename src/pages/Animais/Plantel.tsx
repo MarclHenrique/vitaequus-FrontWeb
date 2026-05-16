@@ -20,13 +20,6 @@ const STATUS_LABEL: Record<StatusAnimal, string> = {
   OBITO: "Obito",
 };
 
-const CATEGORIA_LABEL: Record<CategoriaAnimal, string> = {
-  GARANHAO: "Garanhao",
-  EGUA: "Egua",
-  POTRO: "Potro",
-  RECEPTORA: "Receptora",
-};
-
 const AVATAR_COLORS = ["bg-brand-blue", "bg-amber-500", "bg-rose-500", "bg-indigo-500", "bg-emerald-600", "bg-violet-500"];
 
 export default function Plantel() {
@@ -136,7 +129,7 @@ export default function Plantel() {
         </div>
         <select value={categoria} onChange={(event) => setCategoria(event.target.value)} className="rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20">
           <option value="">Todas categorias</option>
-          {CATEGORIAS.map((item) => <option key={item} value={item}>{CATEGORIA_LABEL[item]}</option>)}
+          {CATEGORIAS.map((item) => <option key={item} value={item}>{item}</option>)}
         </select>
         <select value={status} onChange={(event) => setStatus(event.target.value)} className="rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20">
           <option value="">Todos status</option>
@@ -180,14 +173,14 @@ export default function Plantel() {
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-2 text-neutral-700">
-                      {getCategoriaLabel(animal.categoria)}
+                      {animal.categoria}
                       {animal.sexo === "M" ? <Mars className="h-4 w-4 text-blue-500" /> : <Venus className="h-4 w-4 text-pink-500" />}
                     </div>
                   </td>
                   <td className="px-6 py-4 text-neutral-600">{getRacaNome(animal)} / {animal.pelagem || "-"}</td>
                   <td className="px-6 py-4 text-neutral-600">{getPropriedadeNome(animal)}</td>
                   <td className="px-6 py-4">
-                    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${getStatusBadge(animal.status)}`}>{getStatusLabel(animal.status)}</span>
+                    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_BADGE[animal.status]}`}>{STATUS_LABEL[animal.status]}</span>
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center justify-end gap-1">
@@ -222,16 +215,4 @@ function getPropriedadeNome(animal: Animal) {
   if (typeof animal.propriedade === "string") return animal.propriedade;
   if (animal.propriedade?.nome) return animal.propriedade.nome;
   return animal.propriedadeId ? `Propriedade #${animal.propriedadeId}` : "-";
-}
-
-function getCategoriaLabel(categoria: CategoriaAnimal) {
-  return CATEGORIA_LABEL[categoria] ?? categoria;
-}
-
-function getStatusBadge(status: StatusAnimal) {
-  return STATUS_BADGE[status] ?? "bg-neutral-200 text-neutral-600";
-}
-
-function getStatusLabel(status: StatusAnimal) {
-  return STATUS_LABEL[status] ?? status;
 }
