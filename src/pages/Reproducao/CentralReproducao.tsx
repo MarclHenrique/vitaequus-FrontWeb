@@ -76,13 +76,13 @@ const ACOES_REPRODUTIVAS = [
     titulo: "Gestacao",
     descricao: "Diagnostico e acompanhamento",
     icon: ClipboardCheck,
-    rota: "/reproducao/diagnostico",
+    rota: "/reproducao/gestacoes",
   },
   {
     titulo: "Checkup Gestacional",
     descricao: "Acompanhamento periodico",
     icon: Activity,
-    rota: "/reproducao/checkup",
+    rota: "/reproducao/checkups",
   },
   {
     titulo: "Parto",

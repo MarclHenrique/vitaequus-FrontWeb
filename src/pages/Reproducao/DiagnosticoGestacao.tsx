@@ -1,289 +1,298 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Save } from "lucide-react";
+import { getLoggedUser } from "../../lib/auth";
+import { listarAnimais } from "../../services/animalService";
+import { listarCoberturas, type Cobertura } from "../../services/coberturas";
+import {
+  atualizarResultadoGestacao,
+  buscarGestacao,
+  criarGestacao,
+  type ResultadoGestacao,
+} from "../../services/gestacoes";
+import type { Animal } from "../../types/api";
 
-/* ─────────────────────── Tipos ─────────────────────── */
-
-interface GestacaoForm {
-    eguaId: string;
-    coberturaRef: string;
-    data_diagnostico_inicial: string;
-    resultado: string;
-    data_previsao_parto: string;
-    observacoes: string;
+interface DiagnosticoForm {
+  doadoraId: string;
+  coberturaId: string;
+  dataDiagnosticoInicial: string;
+  resultado: "" | ResultadoGestacao;
+  dataPrevisaoParto: string;
+  observacoes: string;
 }
 
-const INITIAL_STATE: GestacaoForm = {
-    eguaId: "",
-    coberturaRef: "",
-    data_diagnostico_inicial: "",
-    resultado: "",
-    data_previsao_parto: "",
-    observacoes: "",
+const INITIAL_FORM: DiagnosticoForm = {
+  doadoraId: "",
+  coberturaId: "",
+  dataDiagnosticoInicial: "",
+  resultado: "",
+  dataPrevisaoParto: "",
+  observacoes: "",
 };
 
-const RESULTADOS_GESTACAO_ATIVA = [
-    "Prenhe"
+const RESULTADO_OPTIONS: { value: ResultadoGestacao; label: string }[] = [
+  { value: "PRENHE", label: "Prenhe" },
+  { value: "VAZIA", label: "Vazia" },
+  { value: "REABSORCAO", label: "Reabsorcao" },
+  { value: "ABORTO", label: "Aborto" },
 ];
 
-/* ─────────────────────── Componente ─────────────────────── */
+const inputClass =
+  "w-full rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20";
 
 export default function DiagnosticoGestacao() {
-    const navigate = useNavigate();
+  const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
+  const isUpdatingResult = Boolean(id);
+  const usuarioLogado = getLoggedUser();
+  const [form, setForm] = useState<DiagnosticoForm>(INITIAL_FORM);
+  const [animais, setAnimais] = useState<Animal[]>([]);
+  const [coberturas, setCoberturas] = useState<Cobertura[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [successMsg, setSuccessMsg] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
 
-    // Mock do usuário logado (veterinário)
-    const usuarioLogado = { id: 1, nome: "Dr. Carlos" };
+  useEffect(() => {
+    let isMounted = true;
 
-    const [form, setForm] = useState<GestacaoForm>(INITIAL_STATE);
+    async function carregarDados() {
+      setIsLoading(true);
+      setErrorMsg("");
 
-    const update = (field: keyof GestacaoForm, value: string) =>
-        setForm((prev) => ({ ...prev, [field]: value }));
+      try {
+        const [animaisData, coberturasData, gestacaoData] = await Promise.all([
+          listarAnimais(),
+          listarCoberturas(),
+          id ? buscarGestacao(id) : Promise.resolve(null),
+        ]);
 
-    /** Previsão de parto só aparece para gestação ativa */
-    const gestacaoAtiva = RESULTADOS_GESTACAO_ATIVA.includes(form.resultado);
+        if (!isMounted) return;
+        setAnimais(animaisData);
+        setCoberturas(coberturasData);
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        const payload = {
-            ...form,
-            fktb06idVeterinario: usuarioLogado.id,
-            data_previsao_parto: gestacaoAtiva ? form.data_previsao_parto : "",
-        };
-        console.log(
-            "📤 Dados do Diagnóstico de Gestação:",
-            JSON.stringify(payload, null, 2)
-        );
-        alert("Diagnóstico salvo com sucesso! (verifique o console)");
+        if (gestacaoData) {
+          setForm({
+            doadoraId: String(gestacaoData.doadoraId ?? getNestedId(gestacaoData.doadora) ?? ""),
+            coberturaId: String(gestacaoData.coberturaId ?? getNestedId(gestacaoData.cobertura) ?? ""),
+            dataDiagnosticoInicial: gestacaoData.dataDiagnosticoInicial ?? "",
+            resultado: gestacaoData.resultado ?? "",
+            dataPrevisaoParto: gestacaoData.dataPrevisaoParto ?? "",
+            observacoes: gestacaoData.observacoes ?? "",
+          });
+        }
+      } catch (error) {
+        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar os dados do diagnostico.");
+      } finally {
+        if (isMounted) setIsLoading(false);
+      }
+    }
+
+    void carregarDados();
+    return () => {
+      isMounted = false;
     };
+  }, [id]);
 
-    const inputClass =
-        "w-full rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20";
+  const doadoras = useMemo(() => animais.filter((animal) => animal.categoria === "EGUA" || animal.categoria === "RECEPTORA"), [animais]);
+  const isPrenhe = form.resultado === "PRENHE";
 
-    return (
-        <div className="space-y-6">
-            {/* ── Botão Voltar ── */}
-            <button
-                type="button"
-                onClick={() => navigate(-1)}
-                className="inline-flex items-center gap-2 text-sm font-medium text-gray-500 transition-colors hover:text-brand-blue"
-            >
-                <ArrowLeft className="h-4 w-4" />
-                Voltar
-            </button>
+  const updateForm = (field: keyof DiagnosticoForm, value: string) => {
+    setForm((prev) => ({
+      ...prev,
+      [field]: value,
+      ...(field === "resultado" && value !== "PRENHE" ? { dataPrevisaoParto: "" } : {}),
+    }));
+  };
 
-            {/* ── Cabeçalho ── */}
-            <div>
-                <h1 className="text-2xl font-bold text-brand-blue">
-                    Diagnóstico de Gestação
-                </h1>
-                <p className="mt-1 text-sm text-neutral-500">
-                    Confirmação de prenhez e acompanhamento do desenvolvimento
-                    embrionário.
-                </p>
-            </div>
+  const handleCoberturaChange = (value: string) => {
+    const cobertura = coberturas.find((item) => String(item.id) === value);
+    const doadoraId = cobertura?.doadoraAnimalId ?? getNestedId(cobertura?.doadoraAnimal);
 
-            {/* ── Card do Formulário ── */}
-            <form
-                onSubmit={handleSubmit}
-                className="mx-auto max-w-4xl rounded-xl border border-neutral-200 bg-white shadow-sm"
-            >
-                {/* ─── Seção 1: Histórico Base ─── */}
-                <div className="border-b border-neutral-100 p-6 space-y-5">
-                    <h2 className="text-lg font-semibold text-brand-blue">
-                        Histórico Base
-                    </h2>
+    setForm((prev) => ({
+      ...prev,
+      coberturaId: value,
+      doadoraId: doadoraId ? String(doadoraId) : prev.doadoraId,
+    }));
+  };
 
-                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                        {/* Égua */}
-                        <div className="space-y-1.5">
-                            <label
-                                htmlFor="egua"
-                                className="block text-sm font-semibold text-neutral-700"
-                            >
-                                Égua (Receptora / Doadora)
-                            </label>
-                            <select
-                                id="egua"
-                                value={form.eguaId}
-                                onChange={(e) => update("eguaId", e.target.value)}
-                                className={inputClass}
-                            >
-                                <option value="">Selecione a égua…</option>
-                                <option value="1">Estrela Dalva (Box 05)</option>
-                                <option value="2">Princesa (Box 12)</option>
-                            </select>
-                        </div>
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setIsSaving(true);
+    setSuccessMsg("");
+    setErrorMsg("");
 
-                        {/* Cobertura de Referência */}
-                        <div className="space-y-1.5">
-                            <label
-                                htmlFor="coberturaRef"
-                                className="block text-sm font-semibold text-neutral-700"
-                            >
-                                Cobertura de Referência
-                            </label>
-                            <select
-                                id="coberturaRef"
-                                value={form.coberturaRef}
-                                onChange={(e) =>
-                                    update("coberturaRef", e.target.value)
-                                }
-                                className={inputClass}
-                            >
-                                <option value="">Selecione a cobertura…</option>
-                                <option value="cob-1">
-                                    15 Fev - IA com Trovão Negro
-                                </option>
-                                <option value="cob-2">
-                                    Monta Natural com Campeão
-                                </option>
-                            </select>
-                        </div>
+    try {
+      const resultado = requireResultado(form.resultado);
 
-                        {/* Veterinário Responsável */}
-                        <div className="space-y-1.5 sm:col-span-2">
-                            <label
-                                htmlFor="veterinario"
-                                className="block text-sm font-semibold text-neutral-700"
-                            >
-                                Veterinário Responsável
-                            </label>
-                            <input
-                                id="veterinario"
-                                type="text"
-                                value={usuarioLogado.nome}
-                                readOnly
-                                className="w-full rounded-lg border border-gray-200 bg-gray-100 px-4 py-2.5 text-sm text-gray-500 cursor-not-allowed outline-none"
-                            />
-                        </div>
-                    </div>
-                </div>
+      if (isUpdatingResult && id) {
+        await atualizarResultadoGestacao(id, {
+          resultado,
+          observacoes: form.observacoes,
+        });
+        setSuccessMsg("Resultado da gestacao atualizado com sucesso.");
+        window.setTimeout(() => navigate("/reproducao/gestacoes"), 900);
+        return;
+      }
 
-                {/* ─── Seção 2: Resultado do Diagnóstico ─── */}
-                <div className="border-b border-neutral-100 p-6 space-y-5">
-                    <h2 className="text-lg font-semibold text-brand-blue">
-                        Resultado do Diagnóstico
-                    </h2>
+      await criarGestacao({
+        doadoraId: requireNumber(form.doadoraId, "Selecione a egua."),
+        coberturaId: requireNumber(form.coberturaId, "Selecione a cobertura de referencia."),
+        dataDiagnosticoInicial: requireDate(form.dataDiagnosticoInicial, "Informe a data do diagnostico inicial."),
+        resultado,
+        dataPrevisaoParto: resultado === "PRENHE" ? form.dataPrevisaoParto || null : null,
+        observacoes: form.observacoes,
+      });
+      setSuccessMsg("Diagnostico de gestacao cadastrado com sucesso.");
+      window.setTimeout(() => navigate("/reproducao/gestacoes"), 900);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel salvar o diagnostico de gestacao.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
-                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                        {/* Data do Diagnóstico Inicial */}
-                        <div className="space-y-1.5">
-                            <label
-                                htmlFor="dataExame"
-                                className="block text-sm font-semibold text-neutral-700"
-                            >
-                                Data do Diagnóstico Inicial
-                            </label>
-                            <input
-                                id="dataExame"
-                                type="date"
-                                value={form.data_diagnostico_inicial}
-                                onChange={(e) =>
-                                    update("data_diagnostico_inicial", e.target.value)
-                                }
-                                className={inputClass}
-                            />
-                        </div>
+  return (
+    <div className="space-y-6">
+      <button type="button" onClick={() => navigate(-1)} className="inline-flex items-center gap-2 text-sm font-medium text-gray-500 transition-colors hover:text-brand-blue">
+        <ArrowLeft className="h-4 w-4" />
+        Voltar
+      </button>
 
-                        {/* Resultado */}
-                        <div className="space-y-1.5">
-                            <label
-                                htmlFor="resultado"
-                                className="block text-sm font-semibold text-neutral-700"
-                            >
-                                Resultado (Status)
-                            </label>
-                            <select
-                                id="resultado"
-                                value={form.resultado}
-                                onChange={(e) => {
-                                    update("resultado", e.target.value);
-                                    if (
-                                        !RESULTADOS_GESTACAO_ATIVA.includes(
-                                            e.target.value
-                                        )
-                                    ) {
-                                        update("data_previsao_parto", "");
-                                    }
-                                }}
-                                className={inputClass}
-                            >
-                                <option value="">Selecione…</option>
-                                <option value="Prenhe">Prenhe</option>
-                                <option value="Vazia">Vazia</option>
-                                <option value="Reabsorção">Reabsorção</option>
-                                <option value="Aborto">Aborto</option>
-                            </select>
-                        </div>
-                    </div>
+      <div>
+        <h1 className="text-2xl font-bold text-brand-blue">{isUpdatingResult ? "Atualizar Resultado da Gestacao" : "Diagnostico de Gestacao"}</h1>
+        <p className="mt-1 text-sm text-neutral-500">Confirmacao de prenhez e acompanhamento do desenvolvimento embrionario.</p>
+      </div>
 
-                    {/* Previsão de Parto — condicional */}
-                    {gestacaoAtiva && (
-                        <div className="rounded-lg border border-green-200 bg-green-50 p-4 space-y-1.5 mt-5">
-                            <label
-                                htmlFor="previsaoParto"
-                                className="block text-sm font-semibold text-green-800"
-                            >
-                                Data Prevista do Parto <span className="font-normal text-green-700">(~335 a 342 dias após cobertura)</span>
-                            </label>
-                            <input
-                                id="previsaoParto"
-                                type="date"
-                                required
-                                value={form.data_previsao_parto}
-                                onChange={(e) =>
-                                    update("data_previsao_parto", e.target.value)
-                                }
-                                className="w-full rounded-lg border border-green-300 bg-white px-4 py-2.5 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
-                            />
-                        </div>
-                    )}
-                </div>
-
-                {/* ─── Seção 3: Conduta e Observações ─── */}
-                <div className="border-b border-neutral-100 p-6 space-y-5">
-                    <h2 className="text-lg font-semibold text-brand-blue">
-                        Conduta e Observações
-                    </h2>
-
-                    <div className="space-y-1.5">
-                        <label
-                            htmlFor="obs"
-                            className="block text-sm font-semibold text-neutral-700"
-                        >
-                            Observações Ultrassonográficas
-                        </label>
-                        <textarea
-                            id="obs"
-                            rows={4}
-                            placeholder="Ex: Vesícula embrionária com bom tônus, presença de batimento cardíaco…"
-                            value={form.observacoes}
-                            onChange={(e) =>
-                                update("observacoes", e.target.value)
-                            }
-                            className="w-full rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition resize-none focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
-                        />
-                    </div>
-                </div>
-
-                {/* ─── Rodapé: Ações ─── */}
-                <div className="flex items-center justify-end gap-4 bg-neutral-50 px-6 py-4 rounded-b-xl">
-                    <button
-                        type="button"
-                        onClick={() => navigate(-1)}
-                        className="rounded-lg px-5 py-2.5 text-sm font-semibold text-gray-600 transition-colors hover:bg-gray-100"
-                    >
-                        Cancelar
-                    </button>
-                    <button
-                        type="submit"
-                        className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-blue/90 active:scale-[0.98]"
-                    >
-                        <Save className="h-4 w-4" />
-                        Salvar Diagnóstico
-                    </button>
-                </div>
-            </form>
+      {(successMsg || errorMsg || isLoading) && (
+        <div className="mx-auto max-w-4xl space-y-2">
+          {isLoading && <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">Carregando dados...</div>}
+          {successMsg && <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">{successMsg}</div>}
+          {errorMsg && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{errorMsg}</div>}
         </div>
-    );
+      )}
+
+      <form onSubmit={handleSubmit} className="mx-auto max-w-4xl rounded-xl border border-neutral-200 bg-white shadow-sm">
+        <div className="space-y-5 border-b border-neutral-100 p-6">
+          <h2 className="text-lg font-semibold text-brand-blue">Historico Base</h2>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <Select id="doadora" label="Egua (Receptora / Doadora)" value={form.doadoraId} onChange={(value) => updateForm("doadoraId", value)} required disabled={isLoading || isUpdatingResult}>
+              <option value="">{isLoading ? "Carregando..." : "Selecione a egua..."}</option>
+              {doadoras.map((animal) => <option key={animal.id} value={animal.id}>{animal.nome || animal.identificacao}</option>)}
+            </Select>
+
+            <Select id="cobertura" label="Cobertura de Referencia" value={form.coberturaId} onChange={handleCoberturaChange} required disabled={isLoading || isUpdatingResult}>
+              <option value="">{isLoading ? "Carregando..." : "Selecione a cobertura..."}</option>
+              {coberturas.map((cobertura) => <option key={cobertura.id} value={cobertura.id}>{formatCoberturaLabel(cobertura)}</option>)}
+            </Select>
+
+            <div className="space-y-1.5 sm:col-span-2">
+              <label htmlFor="veterinario" className="block text-sm font-semibold text-neutral-700">Veterinario Responsavel</label>
+              <input id="veterinario" type="text" value={usuarioLogado?.nome ?? usuarioLogado?.email ?? "Usuario logado"} disabled className="w-full cursor-not-allowed rounded-lg border border-gray-200 bg-gray-100 px-4 py-2.5 text-sm text-gray-500 outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-5 border-b border-neutral-100 p-6">
+          <h2 className="text-lg font-semibold text-brand-blue">Resultado do Diagnostico</h2>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <Input id="dataDiagnosticoInicial" label="Data do Diagnostico Inicial" type="date" value={form.dataDiagnosticoInicial} onChange={(value) => updateForm("dataDiagnosticoInicial", value)} required disabled={isUpdatingResult} />
+
+            <Select id="resultado" label="Resultado (Status)" value={form.resultado} onChange={(value) => updateForm("resultado", value)} required>
+              <option value="">Selecione...</option>
+              {RESULTADO_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+            </Select>
+          </div>
+
+          {isPrenhe && !isUpdatingResult && (
+            <div className="rounded-lg border border-green-200 bg-green-50 p-4">
+              <Input id="dataPrevisaoParto" label="Data Previsao de Parto" type="date" value={form.dataPrevisaoParto} onChange={(value) => updateForm("dataPrevisaoParto", value)} />
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-5 border-b border-neutral-100 p-6">
+          <h2 className="text-lg font-semibold text-brand-blue">Conduta e Observacoes</h2>
+          <Textarea id="observacoes" label="Observacoes Ultrassonograficas" value={form.observacoes} onChange={(value) => updateForm("observacoes", value)} rows={4} />
+        </div>
+
+        <div className="flex items-center justify-end gap-4 rounded-b-xl bg-neutral-50 px-6 py-4">
+          <button type="button" onClick={() => navigate(-1)} className="rounded-lg px-5 py-2.5 text-sm font-semibold text-gray-600 transition-colors hover:bg-gray-100">
+            Cancelar
+          </button>
+          <button type="submit" disabled={isSaving || isLoading} className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-blue/90 disabled:opacity-70">
+            <Save className="h-4 w-4" />
+            {isSaving ? "Salvando..." : "Salvar Diagnostico"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function requireNumber(value: string, message: string) {
+  if (!value) throw new Error(message);
+  return Number(value);
+}
+
+function requireResultado(value: "" | ResultadoGestacao): ResultadoGestacao {
+  if (!value) throw new Error("Selecione o resultado da gestacao.");
+  return value;
+}
+
+function requireDate(value: string, message: string) {
+  if (!value) throw new Error(message);
+  return value;
+}
+
+function getNestedId(value: unknown) {
+  if (value && typeof value === "object") {
+    const id = (value as { id?: unknown }).id;
+    return typeof id === "number" ? id : undefined;
+  }
+
+  return undefined;
+}
+
+function formatCoberturaLabel(cobertura: Cobertura) {
+  const doadora = cobertura.doadoraNome || (typeof cobertura.doadoraAnimal === "object" ? cobertura.doadoraAnimal?.nome : cobertura.doadoraAnimal) || `Cobertura #${cobertura.id}`;
+  return `${doadora} - ${formatDateTime(cobertura.dataHora)}`;
+}
+
+function formatDateTime(value?: string) {
+  if (!value) return "Data nao informada";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value.replace("T", " ");
+  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(date);
+}
+
+function Input({ id, label, value, onChange, type = "text", required = false, disabled = false }: { id: string; label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; disabled?: boolean }) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-semibold text-neutral-700">{label}</label>
+      <input id={id} type={type} value={value} onChange={(event) => onChange(event.target.value)} required={required} disabled={disabled} className={inputClass} />
+    </div>
+  );
+}
+
+function Select({ id, label, value, onChange, children, required = false, disabled = false }: { id: string; label: string; value: string; onChange: (value: string) => void; children: React.ReactNode; required?: boolean; disabled?: boolean }) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-semibold text-neutral-700">{label}</label>
+      <select id={id} value={value} onChange={(event) => onChange(event.target.value)} required={required} disabled={disabled} className={inputClass}>
+        {children}
+      </select>
+    </div>
+  );
+}
+
+function Textarea({ id, label, value, onChange, rows }: { id: string; label: string; value: string; onChange: (value: string) => void; rows: number }) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-semibold text-neutral-700">{label}</label>
+      <textarea id={id} rows={rows} value={value} onChange={(event) => onChange(event.target.value)} className="w-full resize-none rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
+    </div>
+  );
 }
