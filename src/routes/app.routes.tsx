@@ -25,11 +25,13 @@ import Coberturas from "../pages/Reproducao/Coberturas";
 import DetalhesGestacao from "../pages/Reproducao/DetalhesGestacao";
 import ExamesReprodutivos from "../pages/Reproducao/ExamesReprodutivos";
 import Gestacoes from "../pages/Reproducao/Gestacoes";
+import Partos from "../pages/Reproducao/Partos";
 import NovoExameReprodutivo from "../pages/Reproducao/NovoExameReprodutivo";
 import NovaCobertura from "../pages/Reproducao/NovaCobertura";
 import DiagnosticoGestacao from "../pages/Reproducao/DiagnosticoGestacao";
 import NovoCheckupGestacional from "../pages/Reproducao/NovoCheckupGestacional";
 import RegistroParto from "../pages/Reproducao/RegistroParto";
+import DetalhesParto from "../pages/Reproducao/DetalhesParto";
 
 // Operacional - Clínico
 import ProntuariosClinicos from "../pages/Clinica/ProntuariosClinicos";
@@ -85,7 +87,10 @@ export default function AppRoutes() {
           <Route path="/reproducao/checkups" element={<CheckupsGestacionais />} />
           <Route path="/reproducao/checkup" element={<NovoCheckupGestacional />} />
           <Route path="/reproducao/gestacoes/:gestacaoId/checkups/:checkupId/editar" element={<NovoCheckupGestacional />} />
+          <Route path="/reproducao/partos" element={<Partos />} />
           <Route path="/reproducao/parto" element={<RegistroParto />} />
+          <Route path="/reproducao/partos/:id" element={<DetalhesParto />} />
+          <Route path="/reproducao/partos/:id/editar" element={<RegistroParto />} />
 
           {/* Operacional - Clínico */}
           <Route path="/clinico" element={<ProntuariosClinicos />} />

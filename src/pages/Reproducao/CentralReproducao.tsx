@@ -88,7 +88,7 @@ const ACOES_REPRODUTIVAS = [
     titulo: "Parto",
     descricao: "Registro de nascimento",
     icon: Baby,
-    rota: "/reproducao/parto",
+    rota: "/reproducao/partos",
   },
 ];
 
