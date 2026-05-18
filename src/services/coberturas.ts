@@ -1,4 +1,6 @@
 import { API_BASE_URL, cleanPayload, createJsonHeaders, requestJson } from "./http";
+import { appendPaginationParams, toPageResponse } from "./pagination";
+import type { PageResponse, PaginationParams } from "../types/api";
 
 const COBERTURAS_ENDPOINT = `${API_BASE_URL}/api/v1/coberturas`;
 
@@ -34,9 +36,11 @@ export interface Cobertura extends CoberturaPayload {
   veterinario?: { id?: number; nome?: string } | string | null;
 }
 
-export interface CoberturaFilters {
+export interface CoberturaFilters extends PaginationParams {
   doadoraId?: number;
   produtorId?: number;
+  doadoraAnimalId?: number;
+  produtorAnimalId?: number;
   propriedadeId?: number;
   dataInicio?: string;
   dataFim?: string;
@@ -51,11 +55,25 @@ function buildQuery(filters: CoberturaFilters = {}) {
 
   if (filters.doadoraId) params.set("doadoraId", String(filters.doadoraId));
   if (filters.produtorId) params.set("produtorId", String(filters.produtorId));
+  if (filters.doadoraAnimalId) params.set("doadoraAnimalId", String(filters.doadoraAnimalId));
+  if (filters.produtorAnimalId) params.set("produtorAnimalId", String(filters.produtorAnimalId));
   if (filters.propriedadeId) params.set("propriedadeId", String(filters.propriedadeId));
   if (filters.dataInicio) params.set("dataInicio", filters.dataInicio);
   if (filters.dataFim) params.set("dataFim", filters.dataFim);
+  appendPaginationParams(params, filters);
 
   return params.toString();
+}
+
+export async function listarCoberturasPaginado(filters?: CoberturaFilters) {
+  const query = buildQuery(filters);
+  const data = await requestJson<Cobertura[] | PageResponse<Cobertura> | Record<string, unknown>>(
+    query ? `${COBERTURAS_ENDPOINT}?${query}` : COBERTURAS_ENDPOINT,
+    { headers: createJsonHeaders() },
+    "Nao foi possivel carregar as coberturas.",
+  );
+
+  return toPageResponse<Cobertura>(data, filters?.size);
 }
 
 function extractArray<T>(data: T[] | Page<T> | Record<string, unknown>) {

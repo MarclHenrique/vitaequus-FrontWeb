@@ -1,7 +1,9 @@
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Edit, Eye, Mars, Plus, Search, Venus } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { listarAnimais } from "../../services/animalService";
+import PaginationControls from "../../components/Pagination/PaginationControls";
+import { listarAnimaisPaginado } from "../../services/animalService";
 import { listarPropriedades, type Propriedade } from "../../services/propriedades";
 import type { Animal, CategoriaAnimal, StatusAnimal } from "../../types/api";
 
@@ -29,10 +31,10 @@ export default function Plantel() {
   const [categoria, setCategoria] = useState("");
   const [status, setStatus] = useState("");
   const [propriedadeId, setPropriedadeId] = useState("");
-  const [animais, setAnimais] = useState<Animal[]>([]);
   const [propriedades, setPropriedades] = useState<Propriedade[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(8);
 
   useEffect(() => {
     let isMounted = true;
@@ -46,7 +48,10 @@ export default function Plantel() {
         const propriedadeNome = location.state?.propriedadeNome;
         if (typeof propriedadeNome === "string") {
           const encontrada = data.find((item) => item.nome === propriedadeNome);
-          if (encontrada) setPropriedadeId(String(encontrada.id));
+          if (encontrada) {
+            setPropriedadeId(String(encontrada.id));
+            setPage(0);
+          }
         }
       } catch (error) {
         if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar as propriedades.");
@@ -60,34 +65,22 @@ export default function Plantel() {
     };
   }, [location.state?.propriedadeNome]);
 
-  useEffect(() => {
-    let isMounted = true;
+  const filtros = useMemo(() => ({
+    categoria: categoria ? (categoria as CategoriaAnimal) : undefined,
+    status: status ? (status as StatusAnimal) : undefined,
+    idPropriedade: propriedadeId ? Number(propriedadeId) : undefined,
+    page,
+    size: pageSize,
+    sort: "nome,asc",
+  }), [categoria, status, propriedadeId, page, pageSize]);
 
-    async function carregarAnimais() {
-      setIsLoading(true);
-      setErrorMsg("");
+  const animaisQuery = useQuery({
+    queryKey: ["animais", filtros],
+    queryFn: () => listarAnimaisPaginado(filtros),
+  });
 
-      try {
-        const data = await listarAnimais({
-          categoria: categoria ? (categoria as CategoriaAnimal) : undefined,
-          status: status ? (status as StatusAnimal) : undefined,
-          idPropriedade: propriedadeId ? Number(propriedadeId) : undefined,
-        });
-
-        if (isMounted) setAnimais(data);
-      } catch (error) {
-        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar os animais.");
-      } finally {
-        if (isMounted) setIsLoading(false);
-      }
-    }
-
-    void carregarAnimais();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [categoria, status, propriedadeId]);
+  const animais = animaisQuery.data?.content ?? [];
+  const isLoading = animaisQuery.isLoading;
 
   const animaisFiltrados = useMemo(() => {
     const termo = busca.trim().toLowerCase();
@@ -114,7 +107,7 @@ export default function Plantel() {
       </div>
 
       <div className="border-b border-neutral-100 px-6 py-4">
-        <select value={propriedadeId} onChange={(event) => setPropriedadeId(event.target.value)} className="w-full rounded-lg border-2 border-brand-blue bg-white px-5 py-3 text-base font-semibold text-brand-blue shadow-sm outline-none transition focus:ring-2 focus:ring-brand-blue/30 sm:w-auto">
+        <select value={propriedadeId} onChange={(event) => { setPropriedadeId(event.target.value); setPage(0); }} className="w-full rounded-lg border-2 border-brand-blue bg-white px-5 py-3 text-base font-semibold text-brand-blue shadow-sm outline-none transition focus:ring-2 focus:ring-brand-blue/30 sm:w-auto">
           <option value="">Todas as Propriedades</option>
           {propriedades.map((propriedade) => (
             <option key={propriedade.id} value={propriedade.id}>{propriedade.nome}</option>
@@ -125,19 +118,19 @@ export default function Plantel() {
       <div className="flex flex-col gap-3 border-b border-neutral-100 p-6 sm:flex-row sm:items-center sm:gap-4">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-          <input type="text" value={busca} onChange={(event) => setBusca(event.target.value)} placeholder="Buscar por nome, identificacao, raca ou propriedade..." className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
+          <input type="text" value={busca} onChange={(event) => { setBusca(event.target.value); setPage(0); }} placeholder="Buscar por nome, identificacao, raca ou propriedade..." className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
         </div>
-        <select value={categoria} onChange={(event) => setCategoria(event.target.value)} className="rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20">
+        <select value={categoria} onChange={(event) => { setCategoria(event.target.value); setPage(0); }} className="rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20">
           <option value="">Todas categorias</option>
           {CATEGORIAS.map((item) => <option key={item} value={item}>{item}</option>)}
         </select>
-        <select value={status} onChange={(event) => setStatus(event.target.value)} className="rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20">
+        <select value={status} onChange={(event) => { setStatus(event.target.value); setPage(0); }} className="rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20">
           <option value="">Todos status</option>
           {STATUS.map((item) => <option key={item} value={item}>{STATUS_LABEL[item]}</option>)}
         </select>
       </div>
 
-      {errorMsg && <div className="border-b border-neutral-100 p-6 text-sm text-red-600">{errorMsg}</div>}
+      {(errorMsg || animaisQuery.error) && <div className="border-b border-neutral-100 p-6 text-sm text-red-600">{errorMsg || (animaisQuery.error instanceof Error ? animaisQuery.error.message : "Nao foi possivel carregar os animais.")}</div>}
       {isLoading && <div className="p-6 text-sm text-neutral-500">Carregando animais...</div>}
 
       {!isLoading && (
@@ -196,6 +189,9 @@ export default function Plantel() {
             </tbody>
           </table>
         </div>
+      )}
+      {animaisQuery.data && (
+        <PaginationControls page={animaisQuery.data} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(0); }} />
       )}
     </div>
   );

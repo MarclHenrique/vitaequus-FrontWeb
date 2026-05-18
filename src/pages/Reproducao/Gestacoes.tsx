@@ -1,9 +1,11 @@
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Edit, Eye, Plus, Search, ClipboardCheck } from "lucide-react";
 import { listarAnimais } from "../../services/animalService";
 import { listarCoberturas, type Cobertura } from "../../services/coberturas";
-import { listarGestacoes, type Gestacao, type ResultadoGestacao } from "../../services/gestacoes";
+import PaginationControls from "../../components/Pagination/PaginationControls";
+import { listarGestacoesPaginado, type Gestacao, type ResultadoGestacao } from "../../services/gestacoes";
 import type { Animal } from "../../types/api";
 
 const RESULTADO_LABEL: Record<ResultadoGestacao, string> = {
@@ -26,9 +28,9 @@ export default function Gestacoes() {
   const [dataFim, setDataFim] = useState("");
   const [animais, setAnimais] = useState<Animal[]>([]);
   const [coberturas, setCoberturas] = useState<Cobertura[]>([]);
-  const [gestacoes, setGestacoes] = useState<Gestacao[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(8);
 
   useEffect(() => {
     async function carregarFiltros() {
@@ -44,28 +46,24 @@ export default function Gestacoes() {
     void carregarFiltros();
   }, []);
 
-  useEffect(() => {
-    void carregarGestacoes();
-  }, [doadoraId, coberturaId, resultado, dataInicio, dataFim]);
+  const filtros = useMemo(() => ({
+    doadoraId: doadoraId ? Number(doadoraId) : undefined,
+    coberturaId: coberturaId ? Number(coberturaId) : undefined,
+    resultado: resultado ? (resultado as ResultadoGestacao) : undefined,
+    dataInicio: dataInicio || undefined,
+    dataFim: dataFim || undefined,
+    page,
+    size: pageSize,
+    sort: "dataDiagnosticoInicial,desc",
+  }), [doadoraId, coberturaId, resultado, dataInicio, dataFim, page, pageSize]);
 
-  async function carregarGestacoes() {
-    setIsLoading(true);
-    setErrorMsg("");
+  const gestacoesQuery = useQuery({
+    queryKey: ["gestacoes", filtros],
+    queryFn: () => listarGestacoesPaginado(filtros),
+  });
 
-    try {
-      setGestacoes(await listarGestacoes({
-        doadoraId: doadoraId ? Number(doadoraId) : undefined,
-        coberturaId: coberturaId ? Number(coberturaId) : undefined,
-        resultado: resultado ? (resultado as ResultadoGestacao) : undefined,
-        dataInicio: dataInicio || undefined,
-        dataFim: dataFim || undefined,
-      }));
-    } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar as gestacoes.");
-    } finally {
-      setIsLoading(false);
-    }
-  }
+  const gestacoes = gestacoesQuery.data?.content ?? [];
+  const isLoading = gestacoesQuery.isLoading;
 
   const doadoras = useMemo(() => animais.filter((animal) => animal.categoria === "EGUA" || animal.categoria === "RECEPTORA"), [animais]);
   const gestacoesFiltradas = useMemo(() => {
@@ -97,32 +95,32 @@ export default function Gestacoes() {
       <div className="grid gap-3 border-b border-neutral-100 p-6 md:grid-cols-2 xl:grid-cols-[1fr_auto_auto_auto_auto_auto] xl:items-center">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-          <input type="text" value={busca} onChange={(event) => setBusca(event.target.value)} placeholder="Buscar por doadora, propriedade, veterinario ou observacao..." className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
+          <input type="text" value={busca} onChange={(event) => { setBusca(event.target.value); setPage(0); }} placeholder="Buscar por doadora, propriedade, veterinario ou observacao..." className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
         </div>
 
-        <select value={doadoraId} onChange={(event) => setDoadoraId(event.target.value)} className={inputClass}>
+        <select value={doadoraId} onChange={(event) => { setDoadoraId(event.target.value); setPage(0); }} className={inputClass}>
           <option value="">Todas as doadoras</option>
           {doadoras.map((animal) => <option key={animal.id} value={animal.id}>{animal.nome || animal.identificacao}</option>)}
         </select>
 
-        <select value={coberturaId} onChange={(event) => setCoberturaId(event.target.value)} className={inputClass}>
+        <select value={coberturaId} onChange={(event) => { setCoberturaId(event.target.value); setPage(0); }} className={inputClass}>
           <option value="">Todas as coberturas</option>
           {coberturas.map((cobertura) => <option key={cobertura.id} value={cobertura.id}>{formatCoberturaLabel(cobertura)}</option>)}
         </select>
 
-        <select value={resultado} onChange={(event) => setResultado(event.target.value)} className={inputClass}>
+        <select value={resultado} onChange={(event) => { setResultado(event.target.value); setPage(0); }} className={inputClass}>
           <option value="">Todos os resultados</option>
           {Object.entries(RESULTADO_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
 
-        <input type="date" value={dataInicio} onChange={(event) => setDataInicio(event.target.value)} title="Data inicial" className={inputClass} />
-        <input type="date" value={dataFim} onChange={(event) => setDataFim(event.target.value)} title="Data final" className={inputClass} />
+        <input type="date" value={dataInicio} onChange={(event) => { setDataInicio(event.target.value); setPage(0); }} title="Data inicial" className={inputClass} />
+        <input type="date" value={dataFim} onChange={(event) => { setDataFim(event.target.value); setPage(0); }} title="Data final" className={inputClass} />
       </div>
 
       {(errorMsg || isLoading) && (
         <div className="space-y-2 border-b border-neutral-100 p-6">
           {isLoading && <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">Carregando gestações...</div>}
-          {errorMsg && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{errorMsg}</div>}
+          {(errorMsg || gestacoesQuery.error) && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{errorMsg || (gestacoesQuery.error instanceof Error ? gestacoesQuery.error.message : "Nao foi possivel carregar as gestacoes.")}</div>}
         </div>
       )}
 
@@ -175,6 +173,9 @@ export default function Gestacoes() {
           </tbody>
         </table>
       </div>
+      {gestacoesQuery.data && (
+        <PaginationControls page={gestacoesQuery.data} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(0); }} />
+      )}
     </div>
   );
 }

@@ -1,4 +1,6 @@
 import { API_BASE_URL, cleanPayload, createJsonHeaders, requestJson } from "./http";
+import { appendPaginationParams, toPageResponse } from "./pagination";
+import type { PageResponse, PaginationParams } from "../types/api";
 
 const ATENDIMENTOS_ENDPOINT = `${API_BASE_URL}/api/v1/atendimentos`;
 
@@ -49,7 +51,7 @@ export interface Atendimento extends AtendimentoPayload {
   medicacoes?: MedicacaoAtendimento[];
 }
 
-export interface AtendimentoFilters {
+export interface AtendimentoFilters extends PaginationParams {
   animalId?: number;
   tipo?: TipoAtendimento;
   dataInicio?: string;
@@ -67,8 +69,20 @@ function buildQuery(filters: AtendimentoFilters = {}) {
   if (filters.tipo) params.set("tipo", filters.tipo);
   if (filters.dataInicio) params.set("dataInicio", filters.dataInicio);
   if (filters.dataFim) params.set("dataFim", filters.dataFim);
+  appendPaginationParams(params, filters);
 
   return params.toString();
+}
+
+export async function listarAtendimentosPaginado(filters?: AtendimentoFilters) {
+  const query = buildQuery(filters);
+  const data = await requestJson<Atendimento[] | PageResponse<Atendimento> | Record<string, unknown>>(
+    query ? `${ATENDIMENTOS_ENDPOINT}?${query}` : ATENDIMENTOS_ENDPOINT,
+    { headers: createJsonHeaders() },
+    "Nao foi possivel carregar os atendimentos.",
+  );
+
+  return toPageResponse<Atendimento>(data, filters?.size);
 }
 
 function extractArray<T>(data: T[] | Page<T> | Record<string, unknown>) {

@@ -1,4 +1,6 @@
 import { API_BASE_URL, cleanPayload, createJsonHeaders, requestJson } from "./http";
+import { appendPaginationParams, toPageResponse } from "./pagination";
+import type { PageResponse, PaginationParams } from "../types/api";
 
 const GESTACOES_ENDPOINT = `${API_BASE_URL}/api/v1/gestacoes`;
 
@@ -47,7 +49,7 @@ export interface CheckupGestacional extends CheckupGestacionalPayload {
   veterinario?: { id?: number; nome?: string } | string | null;
 }
 
-export interface GestacaoFilters {
+export interface GestacaoFilters extends PaginationParams {
   doadoraId?: number;
   coberturaId?: number;
   resultado?: ResultadoGestacao;
@@ -67,8 +69,20 @@ function buildQuery(filters: GestacaoFilters = {}) {
   if (filters.resultado) params.set("resultado", filters.resultado);
   if (filters.dataInicio) params.set("dataInicio", filters.dataInicio);
   if (filters.dataFim) params.set("dataFim", filters.dataFim);
+  appendPaginationParams(params, filters);
 
   return params.toString();
+}
+
+export async function listarGestacoesPaginado(filters?: GestacaoFilters) {
+  const query = buildQuery(filters);
+  const data = await requestJson<Gestacao[] | PageResponse<Gestacao> | Record<string, unknown>>(
+    query ? `${GESTACOES_ENDPOINT}?${query}` : GESTACOES_ENDPOINT,
+    { headers: createJsonHeaders() },
+    "Nao foi possivel carregar as gestacoes.",
+  );
+
+  return toPageResponse<Gestacao>(data, filters?.size);
 }
 
 function extractArray<T>(data: T[] | Page<T> | Record<string, unknown>) {

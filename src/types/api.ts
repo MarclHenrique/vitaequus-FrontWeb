@@ -15,6 +15,25 @@ export interface Page<T> {
   empty?: boolean;
 }
 
+export interface PageResponse<T> {
+  content: T[];
+  pageable?: unknown;
+  totalElements: number;
+  totalPages: number;
+  size: number;
+  number: number;
+  first: boolean;
+  last: boolean;
+  numberOfElements?: number;
+  empty?: boolean;
+}
+
+export interface PaginationParams {
+  page?: number;
+  size?: number;
+  sort?: string;
+}
+
 export interface Raca {
   id: number;
   nome: string;

@@ -1,9 +1,11 @@
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Edit, Heart, Plus, Search } from "lucide-react";
 import { listarAnimais } from "../../services/animalService";
+import PaginationControls from "../../components/Pagination/PaginationControls";
 import {
-  listarCoberturas,
+  listarCoberturasPaginado,
   type Cobertura,
   type TipoProcedimentoCobertura,
   type TipoSemen,
@@ -37,9 +39,9 @@ export default function Coberturas() {
   const [dataFim, setDataFim] = useState("");
   const [animais, setAnimais] = useState<Animal[]>([]);
   const [propriedades, setPropriedades] = useState<Propriedade[]>([]);
-  const [coberturas, setCoberturas] = useState<Cobertura[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(8);
 
   useEffect(() => {
     async function carregarFiltros() {
@@ -59,28 +61,24 @@ export default function Coberturas() {
     void carregarFiltros();
   }, []);
 
-  useEffect(() => {
-    void carregarCoberturas();
-  }, [doadoraId, produtorId, propriedadeId, dataInicio, dataFim]);
+  const filtros = useMemo(() => ({
+    doadoraAnimalId: doadoraId ? Number(doadoraId) : undefined,
+    produtorAnimalId: produtorId ? Number(produtorId) : undefined,
+    propriedadeId: propriedadeId ? Number(propriedadeId) : undefined,
+    dataInicio: dataInicio || undefined,
+    dataFim: dataFim || undefined,
+    page,
+    size: pageSize,
+    sort: "dataHora,desc",
+  }), [doadoraId, produtorId, propriedadeId, dataInicio, dataFim, page, pageSize]);
 
-  async function carregarCoberturas() {
-    setIsLoading(true);
-    setErrorMsg("");
+  const coberturasQuery = useQuery({
+    queryKey: ["coberturas", filtros],
+    queryFn: () => listarCoberturasPaginado(filtros),
+  });
 
-    try {
-      setCoberturas(await listarCoberturas({
-        doadoraId: doadoraId ? Number(doadoraId) : undefined,
-        produtorId: produtorId ? Number(produtorId) : undefined,
-        propriedadeId: propriedadeId ? Number(propriedadeId) : undefined,
-        dataInicio: dataInicio || undefined,
-        dataFim: dataFim || undefined,
-      }));
-    } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar as coberturas.");
-    } finally {
-      setIsLoading(false);
-    }
-  }
+  const coberturas = coberturasQuery.data?.content ?? [];
+  const isLoading = coberturasQuery.isLoading;
 
   const doadoras = useMemo(() => animais.filter((animal) => animal.categoria === "EGUA" || animal.categoria === "RECEPTORA"), [animais]);
   const produtores = useMemo(() => animais.filter((animal) => animal.categoria === "GARANHAO"), [animais]);
@@ -118,32 +116,32 @@ export default function Coberturas() {
       <div className="grid gap-3 border-b border-neutral-100 p-6 md:grid-cols-2 xl:grid-cols-[1fr_auto_auto_auto_auto_auto] xl:items-center">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-          <input type="text" value={busca} onChange={(event) => setBusca(event.target.value)} placeholder="Buscar por doadora, produtor, propriedade ou observacao..." className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
+          <input type="text" value={busca} onChange={(event) => { setBusca(event.target.value); setPage(0); }} placeholder="Buscar por doadora, produtor, propriedade ou observacao..." className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
         </div>
 
-        <select value={doadoraId} onChange={(event) => setDoadoraId(event.target.value)} className={inputClass}>
+        <select value={doadoraId} onChange={(event) => { setDoadoraId(event.target.value); setPage(0); }} className={inputClass}>
           <option value="">Todas as doadoras</option>
           {doadoras.map((animal) => <option key={animal.id} value={animal.id}>{animal.nome || animal.identificacao}</option>)}
         </select>
 
-        <select value={produtorId} onChange={(event) => setProdutorId(event.target.value)} className={inputClass}>
+        <select value={produtorId} onChange={(event) => { setProdutorId(event.target.value); setPage(0); }} className={inputClass}>
           <option value="">Todos os produtores</option>
           {produtores.map((animal) => <option key={animal.id} value={animal.id}>{animal.nome || animal.identificacao}</option>)}
         </select>
 
-        <select value={propriedadeId} onChange={(event) => setPropriedadeId(event.target.value)} className={inputClass}>
+        <select value={propriedadeId} onChange={(event) => { setPropriedadeId(event.target.value); setPage(0); }} className={inputClass}>
           <option value="">Todas as propriedades</option>
           {propriedades.map((propriedade) => <option key={propriedade.id} value={propriedade.id}>{propriedade.nome}</option>)}
         </select>
 
-        <input type="date" value={dataInicio} onChange={(event) => setDataInicio(event.target.value)} title="Data inicial" className={inputClass} />
-        <input type="date" value={dataFim} onChange={(event) => setDataFim(event.target.value)} title="Data final" className={inputClass} />
+        <input type="date" value={dataInicio} onChange={(event) => { setDataInicio(event.target.value); setPage(0); }} title="Data inicial" className={inputClass} />
+        <input type="date" value={dataFim} onChange={(event) => { setDataFim(event.target.value); setPage(0); }} title="Data final" className={inputClass} />
       </div>
 
       {(errorMsg || isLoading) && (
         <div className="space-y-2 border-b border-neutral-100 p-6">
           {isLoading && <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">Carregando coberturas...</div>}
-          {errorMsg && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{errorMsg}</div>}
+          {(errorMsg || coberturasQuery.error) && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{errorMsg || (coberturasQuery.error instanceof Error ? coberturasQuery.error.message : "Nao foi possivel carregar as coberturas.")}</div>}
         </div>
       )}
 
@@ -191,6 +189,9 @@ export default function Coberturas() {
           </tbody>
         </table>
       </div>
+      {coberturasQuery.data && (
+        <PaginationControls page={coberturasQuery.data} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(0); }} />
+      )}
     </div>
   );
 }

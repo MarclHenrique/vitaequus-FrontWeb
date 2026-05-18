@@ -1,4 +1,6 @@
 import { API_BASE_URL, cleanPayload, createJsonHeaders, requestJson } from "./http";
+import { appendPaginationParams, toPageResponse } from "./pagination";
+import type { PageResponse, PaginationParams } from "../types/api";
 
 const EXAMES_REPRODUTIVOS_ENDPOINT = `${API_BASE_URL}/api/v1/exames-reprodutivos`;
 
@@ -36,7 +38,7 @@ export interface ExameReprodutivo extends ExameReprodutivoPayload {
   insumo?: { id?: number; nomeComercial?: string; nome?: string } | string | null;
 }
 
-export interface ExameReprodutivoFilters {
+export interface ExameReprodutivoFilters extends PaginationParams {
   animalId?: number;
   propriedadeId?: number;
   dataInicio?: string;
@@ -54,8 +56,20 @@ function buildQuery(filters: ExameReprodutivoFilters = {}) {
   if (filters.propriedadeId) params.set("propriedadeId", String(filters.propriedadeId));
   if (filters.dataInicio) params.set("dataInicio", filters.dataInicio);
   if (filters.dataFim) params.set("dataFim", filters.dataFim);
+  appendPaginationParams(params, filters);
 
   return params.toString();
+}
+
+export async function listarExamesReprodutivosPaginado(filters?: ExameReprodutivoFilters) {
+  const query = buildQuery(filters);
+  const data = await requestJson<ExameReprodutivo[] | PageResponse<ExameReprodutivo> | Record<string, unknown>>(
+    query ? `${EXAMES_REPRODUTIVOS_ENDPOINT}?${query}` : EXAMES_REPRODUTIVOS_ENDPOINT,
+    { headers: createJsonHeaders() },
+    "Nao foi possivel carregar os exames reprodutivos.",
+  );
+
+  return toPageResponse<ExameReprodutivo>(data, filters?.size);
 }
 
 function extractArray<T>(data: T[] | Page<T> | Record<string, unknown>) {

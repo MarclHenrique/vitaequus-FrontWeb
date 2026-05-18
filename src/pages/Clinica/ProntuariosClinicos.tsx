@@ -1,8 +1,10 @@
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Eye, Plus, Search } from "lucide-react";
 import { listarAnimais } from "../../services/animalService";
-import { listarAtendimentos, type Atendimento, type TipoAtendimento } from "../../services/atendimentos";
+import PaginationControls from "../../components/Pagination/PaginationControls";
+import { listarAtendimentosPaginado, type Atendimento, type TipoAtendimento } from "../../services/atendimentos";
 import type { Animal } from "../../types/api";
 
 const TIPO_LABEL: Record<TipoAtendimento, string> = {
@@ -25,9 +27,9 @@ export default function ProntuariosClinicos() {
   const [dataInicio, setDataInicio] = useState("");
   const [dataFim, setDataFim] = useState("");
   const [animais, setAnimais] = useState<Animal[]>([]);
-  const [atendimentos, setAtendimentos] = useState<Atendimento[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(8);
 
   useEffect(() => {
     async function carregarAnimais() {
@@ -41,27 +43,23 @@ export default function ProntuariosClinicos() {
     void carregarAnimais();
   }, []);
 
-  useEffect(() => {
-    void carregarAtendimentos();
-  }, [animalId, tipo, dataInicio, dataFim]);
+  const filtros = useMemo(() => ({
+    animalId: animalId ? Number(animalId) : undefined,
+    tipo: tipo ? (tipo as TipoAtendimento) : undefined,
+    dataInicio: dataInicio || undefined,
+    dataFim: dataFim || undefined,
+    page,
+    size: pageSize,
+    sort: "dataHora,desc",
+  }), [animalId, tipo, dataInicio, dataFim, page, pageSize]);
 
-  async function carregarAtendimentos() {
-    setIsLoading(true);
-    setErrorMsg("");
+  const atendimentosQuery = useQuery({
+    queryKey: ["atendimentos", filtros],
+    queryFn: () => listarAtendimentosPaginado(filtros),
+  });
 
-    try {
-      setAtendimentos(await listarAtendimentos({
-        animalId: animalId ? Number(animalId) : undefined,
-        tipo: tipo ? (tipo as TipoAtendimento) : undefined,
-        dataInicio: dataInicio || undefined,
-        dataFim: dataFim || undefined,
-      }));
-    } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar os atendimentos.");
-    } finally {
-      setIsLoading(false);
-    }
-  }
+  const atendimentos = atendimentosQuery.data?.content ?? [];
+  const isLoading = atendimentosQuery.isLoading;
 
   const atendimentosFiltrados = useMemo(() => {
     const termo = busca.trim().toLowerCase();
@@ -95,27 +93,27 @@ export default function ProntuariosClinicos() {
       <div className="grid gap-3 border-b border-neutral-100 p-6 md:grid-cols-2 xl:grid-cols-[1fr_auto_auto_auto_auto] xl:items-center">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-          <input type="text" value={busca} onChange={(event) => setBusca(event.target.value)} placeholder="Buscar por animal, propriedade ou veterinario..." className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
+          <input type="text" value={busca} onChange={(event) => { setBusca(event.target.value); setPage(0); }} placeholder="Buscar por animal, propriedade ou veterinario..." className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
         </div>
 
-        <select value={animalId} onChange={(event) => setAnimalId(event.target.value)} className={inputClass}>
+        <select value={animalId} onChange={(event) => { setAnimalId(event.target.value); setPage(0); }} className={inputClass}>
           <option value="">Todos os animais</option>
           {animais.map((animal) => <option key={animal.id} value={animal.id}>{animal.nome || animal.identificacao}</option>)}
         </select>
 
-        <select value={tipo} onChange={(event) => setTipo(event.target.value)} className={inputClass}>
+        <select value={tipo} onChange={(event) => { setTipo(event.target.value); setPage(0); }} className={inputClass}>
           <option value="">Todos os tipos</option>
           {Object.entries(TIPO_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
 
-        <input type="date" value={dataInicio} onChange={(event) => setDataInicio(event.target.value)} title="Data inicial" className={inputClass} />
-        <input type="date" value={dataFim} onChange={(event) => setDataFim(event.target.value)} title="Data final" className={inputClass} />
+        <input type="date" value={dataInicio} onChange={(event) => { setDataInicio(event.target.value); setPage(0); }} title="Data inicial" className={inputClass} />
+        <input type="date" value={dataFim} onChange={(event) => { setDataFim(event.target.value); setPage(0); }} title="Data final" className={inputClass} />
       </div>
 
       {(errorMsg || isLoading) && (
         <div className="space-y-2 border-b border-neutral-100 p-6">
           {isLoading && <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">Carregando atendimentos...</div>}
-          {errorMsg && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{errorMsg}</div>}
+          {(errorMsg || atendimentosQuery.error) && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{errorMsg || (atendimentosQuery.error instanceof Error ? atendimentosQuery.error.message : "Nao foi possivel carregar os atendimentos.")}</div>}
         </div>
       )}
 
@@ -168,6 +166,9 @@ export default function ProntuariosClinicos() {
           </tbody>
         </table>
       </div>
+      {atendimentosQuery.data && (
+        <PaginationControls page={atendimentosQuery.data} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(0); }} />
+      )}
     </div>
   );
 }

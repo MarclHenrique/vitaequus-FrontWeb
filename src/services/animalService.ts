@@ -1,9 +1,10 @@
 import { API_BASE_URL, cleanPayload, createJsonHeaders, createMultipartHeaders, requestJson } from "./http";
-import type { Animal, AnimalRequest, CategoriaAnimal, MovimentacaoAnimal, MovimentacaoRequest, Page, StatusAnimal, TimelineEvento } from "../types/api";
+import { appendPaginationParams, toPageResponse } from "./pagination";
+import type { Animal, AnimalRequest, CategoriaAnimal, MovimentacaoAnimal, MovimentacaoRequest, Page, PageResponse, PaginationParams, StatusAnimal, TimelineEvento } from "../types/api";
 
 const ANIMAIS_ENDPOINT = `${API_BASE_URL}/api/v1/animais`;
 
-export interface AnimalFilters {
+export interface AnimalFilters extends PaginationParams {
   categoria?: CategoriaAnimal;
   status?: StatusAnimal;
   idPropriedade?: number;
@@ -15,8 +16,20 @@ function buildQuery(filters: AnimalFilters = {}) {
   if (filters.categoria) params.set("categoria", filters.categoria);
   if (filters.status) params.set("status", filters.status);
   if (filters.idPropriedade) params.set("idPropriedade", String(filters.idPropriedade));
+  appendPaginationParams(params, filters);
 
   return params.toString();
+}
+
+export async function listarAnimaisPaginado(filters?: AnimalFilters) {
+  const query = buildQuery(filters);
+  const data = await requestJson<Animal[] | PageResponse<Animal> | Record<string, unknown>>(
+    query ? `${ANIMAIS_ENDPOINT}?${query}` : ANIMAIS_ENDPOINT,
+    { headers: createJsonHeaders() },
+    "Nao foi possivel carregar os animais.",
+  );
+
+  return toPageResponse<Animal>(data, filters?.size);
 }
 
 export async function listarAnimais(filters?: AnimalFilters) {

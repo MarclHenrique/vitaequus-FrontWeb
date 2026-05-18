@@ -1,8 +1,10 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Edit, Plus, Search, Trash2 } from "lucide-react";
+import PaginationControls from "../../components/Pagination/PaginationControls";
 import { listarFornecedores, type Fornecedor } from "../../services/fornecedores";
-import { excluirInsumo, listarInsumos, type Insumo, type TipoInsumo } from "../../services/insumos";
+import { excluirInsumo, listarInsumosPaginado, type Insumo, type TipoInsumo } from "../../services/insumos";
 
 const TIPO_LABEL: Record<TipoInsumo, string> = {
   MEDICAMENTO: "Medicamento",
@@ -23,17 +25,18 @@ const inputClass =
 
 export default function EstoqueFarmacia() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [busca, setBusca] = useState("");
   const [tipo, setTipo] = useState("");
   const [fornecedorId, setFornecedorId] = useState("");
   const [estoqueBaixo, setEstoqueBaixo] = useState(false);
   const [vencendoAte, setVencendoAte] = useState("");
-  const [insumos, setInsumos] = useState<Insumo[]>([]);
   const [fornecedores, setFornecedores] = useState<Fornecedor[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [isDeletingId, setIsDeletingId] = useState<number | null>(null);
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(8);
 
   useEffect(() => {
     async function carregarFornecedores() {
@@ -47,27 +50,33 @@ export default function EstoqueFarmacia() {
     void carregarFornecedores();
   }, []);
 
-  useEffect(() => {
-    void carregarInsumos();
-  }, [tipo, fornecedorId, estoqueBaixo, vencendoAte]);
+  const filtros = useMemo(() => ({
+    tipo: tipo ? (tipo as TipoInsumo) : undefined,
+    fornecedorId: fornecedorId ? Number(fornecedorId) : undefined,
+    estoqueBaixo,
+    vencendoAte: vencendoAte || undefined,
+    page,
+    size: pageSize,
+    sort: "nomeComercial,asc",
+  }), [tipo, fornecedorId, estoqueBaixo, vencendoAte, page, pageSize]);
 
-  async function carregarInsumos() {
-    setIsLoading(true);
-    setErrorMsg("");
+  const insumosQuery = useQuery({
+    queryKey: ["insumos", filtros],
+    queryFn: () => listarInsumosPaginado(filtros),
+  });
 
-    try {
-      setInsumos(await listarInsumos({
-        tipo: tipo ? (tipo as TipoInsumo) : undefined,
-        fornecedorId: fornecedorId ? Number(fornecedorId) : undefined,
-        estoqueBaixo,
-        vencendoAte: vencendoAte || undefined,
-      }));
-    } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar os insumos.");
-    } finally {
-      setIsLoading(false);
-    }
-  }
+  const deleteMutation = useMutation({
+    mutationFn: excluirInsumo,
+    onSuccess: async () => {
+      setMessage("Insumo removido com sucesso.");
+      await queryClient.invalidateQueries({ queryKey: ["insumos"] });
+    },
+    onError: (error) => setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel excluir o insumo."),
+    onSettled: () => setIsDeletingId(null),
+  });
+
+  const insumos = insumosQuery.data?.content ?? [];
+  const isLoading = insumosQuery.isLoading;
 
   const insumosFiltrados = useMemo(() => {
     const termo = busca.trim().toLowerCase();
@@ -86,15 +95,7 @@ export default function EstoqueFarmacia() {
     setMessage("");
     setErrorMsg("");
 
-    try {
-      await excluirInsumo(id);
-      await carregarInsumos();
-      setMessage("Insumo removido com sucesso.");
-    } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel excluir o insumo.");
-    } finally {
-      setIsDeletingId(null);
-    }
+    deleteMutation.mutate(id);
   };
 
   return (
@@ -113,32 +114,32 @@ export default function EstoqueFarmacia() {
       <div className="grid gap-3 border-b border-neutral-100 p-6 md:grid-cols-2 xl:grid-cols-[1fr_auto_auto_auto_auto] xl:items-center">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-          <input type="text" value={busca} onChange={(event) => setBusca(event.target.value)} placeholder="Buscar insumo..." className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
+          <input type="text" value={busca} onChange={(event) => { setBusca(event.target.value); setPage(0); }} placeholder="Buscar insumo..." className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
         </div>
 
-        <select value={tipo} onChange={(event) => setTipo(event.target.value)} className={inputClass}>
+        <select value={tipo} onChange={(event) => { setTipo(event.target.value); setPage(0); }} className={inputClass}>
           <option value="">Todos os tipos</option>
           {Object.entries(TIPO_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
 
-        <select value={fornecedorId} onChange={(event) => setFornecedorId(event.target.value)} className={inputClass}>
+        <select value={fornecedorId} onChange={(event) => { setFornecedorId(event.target.value); setPage(0); }} className={inputClass}>
           <option value="">Todos fornecedores</option>
           {fornecedores.map((fornecedor) => <option key={fornecedor.id} value={fornecedor.id}>{fornecedor.nome}</option>)}
         </select>
 
         <label className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2 text-sm font-semibold text-neutral-600">
-          <input type="checkbox" checked={estoqueBaixo} onChange={(event) => setEstoqueBaixo(event.target.checked)} className="h-4 w-4 rounded border-neutral-300 text-brand-blue focus:ring-brand-green" />
+          <input type="checkbox" checked={estoqueBaixo} onChange={(event) => { setEstoqueBaixo(event.target.checked); setPage(0); }} className="h-4 w-4 rounded border-neutral-300 text-brand-blue focus:ring-brand-green" />
           Estoque baixo
         </label>
 
-        <input type="date" value={vencendoAte} onChange={(event) => setVencendoAte(event.target.value)} title="Vencendo ate" className={inputClass} />
+        <input type="date" value={vencendoAte} onChange={(event) => { setVencendoAte(event.target.value); setPage(0); }} title="Vencendo ate" className={inputClass} />
       </div>
 
       {(message || errorMsg || isLoading) && (
         <div className="space-y-2 border-b border-neutral-100 p-6">
           {isLoading && <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">Carregando insumos...</div>}
           {message && <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">{message}</div>}
-          {errorMsg && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{errorMsg}</div>}
+          {(errorMsg || insumosQuery.error) && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{errorMsg || (insumosQuery.error instanceof Error ? insumosQuery.error.message : "Nao foi possivel carregar os insumos.")}</div>}
         </div>
       )}
 
@@ -205,6 +206,9 @@ export default function EstoqueFarmacia() {
           </tbody>
         </table>
       </div>
+      {insumosQuery.data && (
+        <PaginationControls page={insumosQuery.data} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(0); }} />
+      )}
     </div>
   );
 }

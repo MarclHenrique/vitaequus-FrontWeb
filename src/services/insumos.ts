@@ -1,4 +1,6 @@
 import { API_BASE_URL, cleanPayload, createJsonHeaders, requestJson } from "./http";
+import { appendPaginationParams, toPageResponse } from "./pagination";
+import type { PageResponse, PaginationParams } from "../types/api";
 
 const INSUMOS_ENDPOINT = `${API_BASE_URL}/api/v1/insumos`;
 
@@ -26,7 +28,7 @@ export interface Insumo extends InsumoPayload {
   } | null;
 }
 
-export interface InsumoFilters {
+export interface InsumoFilters extends PaginationParams {
   tipo?: TipoInsumo;
   fornecedorId?: number;
   estoqueBaixo?: boolean;
@@ -48,8 +50,20 @@ function buildQuery(filters: InsumoFilters = {}) {
   if (filters.fornecedorId) params.set("fornecedorId", String(filters.fornecedorId));
   if (filters.estoqueBaixo) params.set("estoqueBaixo", "true");
   if (filters.vencendoAte) params.set("vencendoAte", filters.vencendoAte);
+  appendPaginationParams(params, filters);
 
   return params.toString();
+}
+
+export async function listarInsumosPaginado(filters?: InsumoFilters) {
+  const query = buildQuery(filters);
+  const data = await requestJson<Insumo[] | PageResponse<Insumo> | Record<string, unknown>>(
+    query ? `${INSUMOS_ENDPOINT}?${query}` : INSUMOS_ENDPOINT,
+    { headers: createJsonHeaders() },
+    "Nao foi possivel carregar os insumos.",
+  );
+
+  return toPageResponse<Insumo>(data, filters?.size);
 }
 
 export async function listarInsumos(filters?: InsumoFilters) {
