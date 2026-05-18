@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Save } from "lucide-react";
 import { getLoggedUser } from "../../lib/auth";
 import {
+  atualizarCheckupGestacional,
   atualizarCheckupGestacao,
   criarCheckupGestacao,
   listarCheckupsGestacao,
@@ -29,7 +31,7 @@ const INITIAL_FORM: CheckupForm = {
 const RESULTADO_LABEL: Record<ResultadoGestacao, string> = {
   PRENHE: "Prenhe",
   VAZIA: "Vazia",
-  REABSORCAO: "Reabsorcao",
+  REABSORCAO: "Reabsorção",
   ABORTO: "Aborto",
 };
 
@@ -39,10 +41,12 @@ const inputClass =
 export default function NovoCheckupGestacional() {
   const navigate = useNavigate();
   const location = useLocation();
+  const queryClient = useQueryClient();
   const { gestacaoId: gestacaoIdParam, checkupId } = useParams<{ gestacaoId: string; checkupId: string }>();
-  const isEditing = Boolean(gestacaoIdParam && checkupId);
+  const isEditing = Boolean(checkupId);
   const usuarioLogado = getLoggedUser();
   const stateGestacaoId = getStateGestacaoId(location.state);
+  const stateCheckup = getStateCheckup(location.state);
   const [form, setForm] = useState<CheckupForm>({ ...INITIAL_FORM, gestacaoId: gestacaoIdParam ?? stateGestacaoId ?? "" });
   const [gestacoes, setGestacoes] = useState<Gestacao[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -58,20 +62,24 @@ export default function NovoCheckupGestacional() {
       setErrorMsg("");
 
       try {
-        const gestacoesData = await listarGestacoes();
+        const gestacoesData = isEditing
+          ? await listarGestacoes()
+          : await listarGestacoes({ resultado: "PRENHE", status: "EM_ANDAMENTO" });
         let checkupData: CheckupGestacional | null = null;
 
         if (gestacaoIdParam && checkupId) {
           const checkups = await listarCheckupsGestacao(gestacaoIdParam);
           checkupData = checkups.find((item) => String(item.id) === checkupId) ?? null;
+        } else if (checkupId && stateCheckup && String(stateCheckup.id) === checkupId) {
+          checkupData = stateCheckup;
         }
 
         if (!isMounted) return;
         setGestacoes(gestacoesData);
 
-        if (checkupData && gestacaoIdParam) {
+        if (checkupData) {
           setForm({
-            gestacaoId: gestacaoIdParam,
+            gestacaoId: gestacaoIdParam ?? String(checkupData.gestacaoId ?? ""),
             dataHora: toDatetimeLocal(checkupData.dataHora),
             resultado: checkupData.resultado ?? "",
             observacoes: checkupData.observacoes ?? "",
@@ -88,7 +96,7 @@ export default function NovoCheckupGestacional() {
     return () => {
       isMounted = false;
     };
-  }, [gestacaoIdParam, checkupId]);
+  }, [gestacaoIdParam, checkupId, isEditing, stateCheckup]);
 
   const updateForm = (field: keyof CheckupForm, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -101,13 +109,23 @@ export default function NovoCheckupGestacional() {
     setErrorMsg("");
 
     try {
-      if (isEditing && gestacaoIdParam && checkupId) {
-        await atualizarCheckupGestacao(gestacaoIdParam, checkupId, {
+      if (isEditing && checkupId) {
+        const payload = {
           resultado: requireText(form.resultado, "Informe o resultado do check-up."),
           observacoes: form.observacoes,
-        });
+        };
+
+        try {
+          await atualizarCheckupGestacional(checkupId, payload);
+        } catch (error) {
+          if (!gestacaoIdParam) throw error;
+          await atualizarCheckupGestacao(gestacaoIdParam, checkupId, payload);
+        }
+
+        await queryClient.invalidateQueries({ queryKey: ["checkups-gestacionais"] });
+        if (gestacaoIdParam) await queryClient.invalidateQueries({ queryKey: ["gestacoes", gestacaoIdParam, "checkups"] });
         setSuccessMsg("Check-up atualizado com sucesso.");
-        window.setTimeout(() => navigate(`/reproducao/gestacoes/${gestacaoIdParam}`), 900);
+        window.setTimeout(() => navigate(gestacaoIdParam ? `/reproducao/gestacoes/${gestacaoIdParam}` : "/reproducao/checkups"), 900);
         return;
       }
 
@@ -183,6 +201,17 @@ export default function NovoCheckupGestacional() {
       </form>
     </div>
   );
+}
+
+function getStateCheckup(state: unknown) {
+  if (state && typeof state === "object") {
+    const checkup = (state as { checkup?: unknown }).checkup;
+    if (checkup && typeof checkup === "object" && typeof (checkup as { id?: unknown }).id === "number") {
+      return checkup as CheckupGestacional;
+    }
+  }
+
+  return null;
 }
 
 function getStateGestacaoId(state: unknown) {

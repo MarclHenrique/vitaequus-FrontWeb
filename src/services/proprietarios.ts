@@ -1,4 +1,6 @@
 import { getAuthorizationHeader } from "../lib/auth";
+import { appendPaginationParams, toPageResponse } from "./pagination";
+import type { PageResponse, PaginationParams } from "../types/api";
 
 const API_BASE_URL = "http://localhost:8081";
 const PROPRIETARIOS_ENDPOINT = `${API_BASE_URL}/api/v1/proprietarios`;
@@ -25,6 +27,10 @@ export interface PropriedadeResumo {
 }
 
 export type TipoVinculoProprietario = "DONO" | "ARRENDATARIO" | "RESPONSAVEL" | "SOCIO";
+
+export interface ProprietarioFilters extends PaginationParams {
+  busca?: string;
+}
 
 function getStorage() {
   return typeof window === "undefined" ? undefined : window.localStorage;
@@ -119,8 +125,16 @@ function createAuthorizedHeaders() {
   };
 }
 
-export async function listarProprietarios() {
-  const response = await fetch(PROPRIETARIOS_ENDPOINT, {
+function buildQuery(filters: ProprietarioFilters = {}) {
+  const params = new URLSearchParams();
+  if (filters.busca) params.set("busca", filters.busca);
+  appendPaginationParams(params, filters);
+  return params.toString();
+}
+
+export async function listarProprietariosPaginado(filters?: ProprietarioFilters) {
+  const query = buildQuery(filters);
+  const response = await fetch(query ? `${PROPRIETARIOS_ENDPOINT}?${query}` : PROPRIETARIOS_ENDPOINT, {
     headers: createAuthorizedHeaders(),
   });
 
@@ -130,7 +144,17 @@ export async function listarProprietarios() {
     throw new Error(getErrorMessage(data, "Nao foi possivel carregar os proprietarios."));
   }
 
-  return Array.isArray(data) ? (data as Proprietario[]) : [];
+  const page = toPageResponse<Proprietario>(data as Proprietario[] | PageResponse<Proprietario> | Record<string, unknown>, filters?.size);
+  const shouldMergeRecentes = (filters?.page ?? 0) === 0;
+  if (!shouldMergeRecentes) return page;
+
+  const content = combinarComProprietariosRecentes(page.content).slice(0, page.size);
+  return { ...page, content, numberOfElements: content.length, empty: content.length === 0 };
+}
+
+export async function listarProprietarios(filters?: ProprietarioFilters) {
+  const data = await listarProprietariosPaginado(filters);
+  return data.content;
 }
 
 export async function cadastrarProprietario(payload: ProprietarioPayload) {

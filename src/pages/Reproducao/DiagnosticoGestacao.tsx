@@ -33,7 +33,7 @@ const INITIAL_FORM: DiagnosticoForm = {
 const RESULTADO_OPTIONS: { value: ResultadoGestacao; label: string }[] = [
   { value: "PRENHE", label: "Prenhe" },
   { value: "VAZIA", label: "Vazia" },
-  { value: "REABSORCAO", label: "Reabsorcao" },
+  { value: "REABSORCAO", label: "Reabsorção" },
   { value: "ABORTO", label: "Aborto" },
 ];
 

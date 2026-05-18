@@ -1,4 +1,6 @@
 import { API_BASE_URL, cleanPayload, createJsonHeaders, requestJson } from "./http";
+import { appendPaginationParams, toPageResponse } from "./pagination";
+import type { PageResponse, PaginationParams } from "../types/api";
 
 const FORNECEDORES_ENDPOINT = `${API_BASE_URL}/api/v1/fornecedores`;
 
@@ -13,14 +15,31 @@ export interface Fornecedor extends FornecedorPayload {
   id: number;
 }
 
-export async function listarFornecedores() {
-  const data = await requestJson<Fornecedor[]>(
-    FORNECEDORES_ENDPOINT,
+export interface FornecedorFilters extends PaginationParams {
+  busca?: string;
+}
+
+function buildQuery(filters: FornecedorFilters = {}) {
+  const params = new URLSearchParams();
+  if (filters.busca) params.set("busca", filters.busca);
+  appendPaginationParams(params, filters);
+  return params.toString();
+}
+
+export async function listarFornecedoresPaginado(filters?: FornecedorFilters) {
+  const query = buildQuery(filters);
+  const data = await requestJson<Fornecedor[] | PageResponse<Fornecedor> | Record<string, unknown>>(
+    query ? `${FORNECEDORES_ENDPOINT}?${query}` : FORNECEDORES_ENDPOINT,
     { headers: createJsonHeaders() },
     "Nao foi possivel carregar os fornecedores.",
   );
 
-  return Array.isArray(data) ? data : [];
+  return toPageResponse<Fornecedor>(data, filters?.size);
+}
+
+export async function listarFornecedores(filters?: FornecedorFilters) {
+  const data = await listarFornecedoresPaginado(filters);
+  return data.content;
 }
 
 export async function obterFornecedor(id: string | number) {

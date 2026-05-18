@@ -3,8 +3,10 @@ import { appendPaginationParams, toPageResponse } from "./pagination";
 import type { PageResponse, PaginationParams } from "../types/api";
 
 const GESTACOES_ENDPOINT = `${API_BASE_URL}/api/v1/gestacoes`;
+const CHECKUPS_GESTACIONAIS_ENDPOINT = `${API_BASE_URL}/api/v1/checkups-gestacionais`;
 
 export type ResultadoGestacao = "PRENHE" | "VAZIA" | "REABSORCAO" | "ABORTO";
+export type StatusGestacao = "EM_ANDAMENTO" | "FINALIZADA";
 
 export interface GestacaoPayload {
   doadoraId: number;
@@ -33,6 +35,7 @@ export interface CheckupGestacionalUpdatePayload {
 
 export interface Gestacao extends GestacaoPayload {
   id: number;
+  status: StatusGestacao;
   doadoraNome?: string;
   propriedadeNome?: string;
   veterinarioNome?: string;
@@ -45,6 +48,10 @@ export interface Gestacao extends GestacaoPayload {
 export interface CheckupGestacional extends CheckupGestacionalPayload {
   id: number;
   gestacaoId?: number;
+  gestacao?: Gestacao | string | null;
+  gestacaoDoadoraNome?: string;
+  doadoraNome?: string;
+  propriedadeNome?: string;
   veterinarioNome?: string;
   veterinario?: { id?: number; nome?: string } | string | null;
 }
@@ -53,6 +60,14 @@ export interface GestacaoFilters extends PaginationParams {
   doadoraId?: number;
   coberturaId?: number;
   resultado?: ResultadoGestacao;
+  status?: StatusGestacao;
+  dataInicio?: string;
+  dataFim?: string;
+}
+
+export interface CheckupGestacionalFilters extends PaginationParams {
+  gestacaoId?: number;
+  resultado?: string;
   dataInicio?: string;
   dataFim?: string;
 }
@@ -66,6 +81,19 @@ function buildQuery(filters: GestacaoFilters = {}) {
 
   if (filters.doadoraId) params.set("doadoraId", String(filters.doadoraId));
   if (filters.coberturaId) params.set("coberturaId", String(filters.coberturaId));
+  if (filters.resultado) params.set("resultado", filters.resultado);
+  if (filters.status) params.set("status", filters.status);
+  if (filters.dataInicio) params.set("dataInicio", filters.dataInicio);
+  if (filters.dataFim) params.set("dataFim", filters.dataFim);
+  appendPaginationParams(params, filters);
+
+  return params.toString();
+}
+
+function buildCheckupQuery(filters: CheckupGestacionalFilters = {}) {
+  const params = new URLSearchParams();
+
+  if (filters.gestacaoId) params.set("gestacaoId", String(filters.gestacaoId));
   if (filters.resultado) params.set("resultado", filters.resultado);
   if (filters.dataInicio) params.set("dataInicio", filters.dataInicio);
   if (filters.dataFim) params.set("dataFim", filters.dataFim);
@@ -148,6 +176,19 @@ export async function listarCheckupsGestacao(id: string | number) {
   return extractArray<CheckupGestacional>(data);
 }
 
+export async function listarCheckupsGestacionais(filters?: CheckupGestacionalFilters) {
+  const query = buildCheckupQuery(filters);
+  const data = await requestJson<CheckupGestacional[] | PageResponse<CheckupGestacional> | Record<string, unknown>>(
+    query ? `${CHECKUPS_GESTACIONAIS_ENDPOINT}?${query}` : CHECKUPS_GESTACIONAIS_ENDPOINT,
+    { headers: createJsonHeaders() },
+    "Nao foi possivel carregar os check-ups gestacionais.",
+  );
+
+  return toPageResponse<CheckupGestacional>(data, filters?.size);
+}
+
+export const listarCheckupsGestacionaisPaginado = listarCheckupsGestacionais;
+
 export async function criarCheckupGestacao(id: string | number, payload: CheckupGestacionalPayload) {
   return requestJson<CheckupGestacional>(
     `${GESTACOES_ENDPOINT}/${id}/checkups`,
@@ -163,6 +204,18 @@ export async function criarCheckupGestacao(id: string | number, payload: Checkup
 export async function atualizarCheckupGestacao(idGestacao: string | number, idCheckup: string | number, payload: CheckupGestacionalUpdatePayload) {
   return requestJson<CheckupGestacional>(
     `${GESTACOES_ENDPOINT}/${idGestacao}/checkups/${idCheckup}`,
+    {
+      method: "PUT",
+      headers: createJsonHeaders(),
+      body: JSON.stringify(cleanPayload(payload)),
+    },
+    "Nao foi possivel atualizar o check-up gestacional.",
+  );
+}
+
+export async function atualizarCheckupGestacional(idCheckup: string | number, payload: CheckupGestacionalUpdatePayload) {
+  return requestJson<CheckupGestacional>(
+    `${CHECKUPS_GESTACIONAIS_ENDPOINT}/${idCheckup}`,
     {
       method: "PUT",
       headers: createJsonHeaders(),

@@ -86,6 +86,7 @@ export default function AppRoutes() {
           <Route path="/reproducao/diagnostico" element={<DiagnosticoGestacao />} />
           <Route path="/reproducao/checkups" element={<CheckupsGestacionais />} />
           <Route path="/reproducao/checkup" element={<NovoCheckupGestacional />} />
+          <Route path="/reproducao/checkups/:checkupId/editar" element={<NovoCheckupGestacional />} />
           <Route path="/reproducao/gestacoes/:gestacaoId/checkups/:checkupId/editar" element={<NovoCheckupGestacional />} />
           <Route path="/reproducao/partos" element={<Partos />} />
           <Route path="/reproducao/parto" element={<RegistroParto />} />

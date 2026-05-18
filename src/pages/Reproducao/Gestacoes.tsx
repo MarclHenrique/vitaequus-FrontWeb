@@ -5,14 +5,19 @@ import { Edit, Eye, Plus, Search, ClipboardCheck } from "lucide-react";
 import { listarAnimais } from "../../services/animalService";
 import { listarCoberturas, type Cobertura } from "../../services/coberturas";
 import PaginationControls from "../../components/Pagination/PaginationControls";
-import { listarGestacoesPaginado, type Gestacao, type ResultadoGestacao } from "../../services/gestacoes";
+import { listarGestacoesPaginado, type Gestacao, type ResultadoGestacao, type StatusGestacao } from "../../services/gestacoes";
 import type { Animal } from "../../types/api";
 
 const RESULTADO_LABEL: Record<ResultadoGestacao, string> = {
   PRENHE: "Prenhe",
   VAZIA: "Vazia",
-  REABSORCAO: "Reabsorcao",
+  REABSORCAO: "Reabsorção",
   ABORTO: "Aborto",
+};
+
+const STATUS_LABEL: Record<StatusGestacao, string> = {
+  EM_ANDAMENTO: "Em andamento",
+  FINALIZADA: "Finalizada",
 };
 
 const inputClass =
@@ -24,6 +29,7 @@ export default function Gestacoes() {
   const [doadoraId, setDoadoraId] = useState("");
   const [coberturaId, setCoberturaId] = useState("");
   const [resultado, setResultado] = useState("");
+  const [status, setStatus] = useState("");
   const [dataInicio, setDataInicio] = useState("");
   const [dataFim, setDataFim] = useState("");
   const [animais, setAnimais] = useState<Animal[]>([]);
@@ -50,19 +56,20 @@ export default function Gestacoes() {
     doadoraId: doadoraId ? Number(doadoraId) : undefined,
     coberturaId: coberturaId ? Number(coberturaId) : undefined,
     resultado: resultado ? (resultado as ResultadoGestacao) : undefined,
+    status: status ? (status as StatusGestacao) : undefined,
     dataInicio: dataInicio || undefined,
     dataFim: dataFim || undefined,
     page,
     size: pageSize,
     sort: "dataDiagnosticoInicial,desc",
-  }), [doadoraId, coberturaId, resultado, dataInicio, dataFim, page, pageSize]);
+  }), [doadoraId, coberturaId, resultado, status, dataInicio, dataFim, page, pageSize]);
 
   const gestacoesQuery = useQuery({
     queryKey: ["gestacoes", filtros],
     queryFn: () => listarGestacoesPaginado(filtros),
   });
 
-  const gestacoes = gestacoesQuery.data?.content ?? [];
+  const gestacoes = useMemo(() => gestacoesQuery.data?.content ?? [], [gestacoesQuery.data]);
   const isLoading = gestacoesQuery.isLoading;
 
   const doadoras = useMemo(() => animais.filter((animal) => animal.categoria === "EGUA" || animal.categoria === "RECEPTORA"), [animais]);
@@ -92,7 +99,7 @@ export default function Gestacoes() {
         </button>
       </div>
 
-      <div className="grid gap-3 border-b border-neutral-100 p-6 md:grid-cols-2 xl:grid-cols-[1fr_auto_auto_auto_auto_auto] xl:items-center">
+      <div className="grid gap-3 border-b border-neutral-100 p-6 md:grid-cols-2 xl:grid-cols-[1fr_auto_auto_auto_auto_auto_auto] xl:items-center">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
           <input type="text" value={busca} onChange={(event) => { setBusca(event.target.value); setPage(0); }} placeholder="Buscar por doadora, propriedade, veterinario ou observacao..." className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
@@ -111,6 +118,11 @@ export default function Gestacoes() {
         <select value={resultado} onChange={(event) => { setResultado(event.target.value); setPage(0); }} className={inputClass}>
           <option value="">Todos os resultados</option>
           {Object.entries(RESULTADO_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+
+        <select value={status} onChange={(event) => { setStatus(event.target.value); setPage(0); }} className={inputClass}>
+          <option value="">Todos os status</option>
+          {Object.entries(STATUS_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
 
         <input type="date" value={dataInicio} onChange={(event) => { setDataInicio(event.target.value); setPage(0); }} title="Data inicial" className={inputClass} />
@@ -134,6 +146,7 @@ export default function Gestacoes() {
               <th className="px-6 py-3">Veterinário</th>
               <th className="px-6 py-3">Diagnóstico</th>
               <th className="px-6 py-3">Resultado</th>
+              <th className="px-6 py-3">Status</th>
               <th className="px-6 py-3">Previsão Parto</th>
               <th className="px-6 py-3">Observações</th>
               <th className="px-6 py-3 text-right">Ações</th>
@@ -148,6 +161,7 @@ export default function Gestacoes() {
                 <td className="px-6 py-4 text-neutral-600">{getVeterinarioNome(gestacao)}</td>
                 <td className="whitespace-nowrap px-6 py-4 text-neutral-500">{formatDate(gestacao.dataDiagnosticoInicial)}</td>
                 <td className="px-6 py-4 text-neutral-600">{RESULTADO_LABEL[gestacao.resultado] ?? gestacao.resultado}</td>
+                <td className="px-6 py-4 text-neutral-600">{STATUS_LABEL[gestacao.status] ?? gestacao.status}</td>
                 <td className="whitespace-nowrap px-6 py-4 text-neutral-500">{formatDate(gestacao.dataPrevisaoParto)}</td>
                 <td className="max-w-xs truncate px-6 py-4 text-neutral-600">{gestacao.observacoes || "-"}</td>
                 <td className="px-6 py-4">
@@ -165,7 +179,7 @@ export default function Gestacoes() {
 
             {gestacoesFiltradas.length === 0 && (
               <tr>
-                <td colSpan={9} className="px-6 py-12 text-center text-sm text-neutral-400">
+                <td colSpan={10} className="px-6 py-12 text-center text-sm text-neutral-400">
                   Nenhuma gestação encontrada com os filtros selecionados.
                 </td>
               </tr>

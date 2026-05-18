@@ -1,5 +1,6 @@
 import { API_BASE_URL, cleanPayload, createJsonHeaders, requestJson } from "./http";
-import type { Raca, StatusNumerico } from "../types/api";
+import { appendPaginationParams, toPageResponse } from "./pagination";
+import type { PageResponse, PaginationParams, Raca, StatusNumerico } from "../types/api";
 
 const RACAS_ENDPOINT = `${API_BASE_URL}/api/v1/racas`;
 
@@ -7,12 +8,33 @@ export interface RacaRequest {
   nome: string;
 }
 
-export async function listarRacas() {
-  return requestJson<Raca[]>(
-    RACAS_ENDPOINT,
+export interface RacaFilters extends PaginationParams {
+  busca?: string;
+  status?: StatusNumerico;
+}
+
+function buildQuery(filters: RacaFilters = {}) {
+  const params = new URLSearchParams();
+  if (filters.busca) params.set("busca", filters.busca);
+  if (filters.status !== undefined) params.set("status", String(filters.status));
+  appendPaginationParams(params, filters);
+  return params.toString();
+}
+
+export async function listarRacasPaginado(filters?: RacaFilters) {
+  const query = buildQuery(filters);
+  const data = await requestJson<Raca[] | PageResponse<Raca> | Record<string, unknown>>(
+    query ? `${RACAS_ENDPOINT}?${query}` : RACAS_ENDPOINT,
     { headers: createJsonHeaders() },
     "Nao foi possivel carregar as racas.",
   );
+
+  return toPageResponse<Raca>(data, filters?.size);
+}
+
+export async function listarRacas(filters?: RacaFilters) {
+  const data = await listarRacasPaginado(filters);
+  return data.content;
 }
 
 export async function cadastrarRaca(payload: RacaRequest) {

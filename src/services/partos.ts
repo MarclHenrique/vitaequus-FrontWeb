@@ -1,4 +1,6 @@
 import { API_BASE_URL, cleanPayload, createJsonHeaders, requestJson } from "./http";
+import { appendPaginationParams, toPageResponse } from "./pagination";
+import type { PageResponse, PaginationParams } from "../types/api";
 
 const PARTOS_ENDPOINT = `${API_BASE_URL}/api/v1/partos`;
 
@@ -38,7 +40,8 @@ export interface PartoUpdatePayload {
   observacoes?: string;
 }
 
-export interface PartoFilters {
+export interface PartoFilters extends PaginationParams {
+  busca?: string;
   gestacaoId?: number;
   doadoraId?: number;
   propriedadeId?: number;
@@ -71,11 +74,13 @@ interface Page<T> {
 function buildQuery(filters: PartoFilters = {}) {
   const params = new URLSearchParams();
 
+  if (filters.busca) params.set("busca", filters.busca);
   if (filters.gestacaoId) params.set("gestacaoId", String(filters.gestacaoId));
   if (filters.doadoraId) params.set("doadoraId", String(filters.doadoraId));
   if (filters.propriedadeId) params.set("propriedadeId", String(filters.propriedadeId));
   if (filters.dataInicio) params.set("dataInicio", filters.dataInicio);
   if (filters.dataFim) params.set("dataFim", filters.dataFim);
+  appendPaginationParams(params, filters);
 
   return params.toString();
 }
@@ -90,15 +95,20 @@ function extractArray<T>(data: T[] | Page<T> | Record<string, unknown>) {
   return [];
 }
 
-export async function listarPartos(filters?: PartoFilters) {
+export async function listarPartosPaginado(filters?: PartoFilters) {
   const query = buildQuery(filters);
-  const data = await requestJson<Parto[] | Page<Parto> | Record<string, unknown>>(
+  const data = await requestJson<Parto[] | PageResponse<Parto> | Record<string, unknown>>(
     query ? `${PARTOS_ENDPOINT}?${query}` : PARTOS_ENDPOINT,
     { headers: createJsonHeaders() },
     "Nao foi possivel carregar os partos.",
   );
 
-  return extractArray<Parto>(data);
+  return toPageResponse<Parto>(data, filters?.size);
+}
+
+export async function listarPartos(filters?: PartoFilters) {
+  const data = await listarPartosPaginado(filters);
+  return data.content;
 }
 
 export async function buscarParto(id: string | number) {

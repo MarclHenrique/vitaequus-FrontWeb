@@ -1,4 +1,6 @@
 import { getAuthorizationHeader } from "../lib/auth";
+import { appendPaginationParams, toPageResponse } from "./pagination";
+import type { PageResponse, PaginationParams } from "../types/api";
 import type { TipoVinculoProprietario } from "./proprietarios";
 
 const API_BASE_URL = "http://localhost:8081";
@@ -38,6 +40,11 @@ export interface ProprietarioResumo {
   nrDocumento?: string;
   email?: string;
   tipoVinculo?: TipoVinculoProprietario;
+}
+
+export interface PropriedadeFilters extends PaginationParams {
+  busca?: string;
+  tipoPropriedade?: TipoPropriedade;
 }
 
 async function parseResponse(response: Response) {
@@ -90,8 +97,17 @@ function cleanPayload(payload: PropriedadePayload) {
   ) as PropriedadePayload;
 }
 
-export async function listarPropriedades() {
-  const response = await fetch(PROPRIEDADES_ENDPOINT, {
+function buildQuery(filters: PropriedadeFilters = {}) {
+  const params = new URLSearchParams();
+  if (filters.busca) params.set("busca", filters.busca);
+  if (filters.tipoPropriedade) params.set("tipoPropriedade", filters.tipoPropriedade);
+  appendPaginationParams(params, filters);
+  return params.toString();
+}
+
+export async function listarPropriedadesPaginado(filters?: PropriedadeFilters) {
+  const query = buildQuery(filters);
+  const response = await fetch(query ? `${PROPRIEDADES_ENDPOINT}?${query}` : PROPRIEDADES_ENDPOINT, {
     headers: createAuthorizedHeaders(),
   });
 
@@ -101,7 +117,12 @@ export async function listarPropriedades() {
     throw new Error(getErrorMessage(data, "Nao foi possivel carregar as propriedades."));
   }
 
-  return Array.isArray(data) ? (data as Propriedade[]) : [];
+  return toPageResponse<Propriedade>(data as Propriedade[] | PageResponse<Propriedade> | Record<string, unknown>, filters?.size);
+}
+
+export async function listarPropriedades(filters?: PropriedadeFilters) {
+  const data = await listarPropriedadesPaginado(filters);
+  return data.content;
 }
 
 export async function cadastrarPropriedade(payload: PropriedadePayload) {

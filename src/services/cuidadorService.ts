@@ -1,5 +1,6 @@
 import { API_BASE_URL, cleanPayload, createJsonHeaders, requestJson } from "./http";
-import type { Cuidador, CuidadorPropriedade, StatusNumerico, TipoDocumento } from "../types/api";
+import { appendPaginationParams, toPageResponse } from "./pagination";
+import type { Cuidador, CuidadorPropriedade, PageResponse, PaginationParams, StatusNumerico, TipoDocumento } from "../types/api";
 
 const CUIDADORES_ENDPOINT = `${API_BASE_URL}/api/v1/cuidadores`;
 const CUIDADORES_RECENTES_KEY = "vitaequus:cuidadores-recentes";
@@ -13,16 +14,35 @@ export interface CuidadorRequest {
   email: string;
 }
 
-export async function listarCuidadores() {
+export interface CuidadorFilters extends PaginationParams {
+  busca?: string;
+}
+
+function buildQuery(filters: CuidadorFilters = {}) {
+  const params = new URLSearchParams();
+  if (filters.busca) params.set("busca", filters.busca);
+  appendPaginationParams(params, filters);
+  return params.toString();
+}
+
+export async function listarCuidadoresPaginado(filters?: CuidadorFilters) {
+  const query = buildQuery(filters);
   const data = await requestJson<unknown>(
-    CUIDADORES_ENDPOINT,
+    query ? `${CUIDADORES_ENDPOINT}?${query}` : CUIDADORES_ENDPOINT,
     { headers: createJsonHeaders() },
     "Nao foi possivel carregar os cuidadores.",
   );
 
-  return combinarComCuidadoresRecentes(
-    extractArray(data).map(mapCuidador).filter((cuidador): cuidador is Cuidador => typeof cuidador.id === "number"),
-  );
+  const page = toPageResponse<unknown>(data as unknown[] | Partial<PageResponse<unknown>> | Record<string, unknown>, filters?.size);
+  const apiContent = page.content.map(mapCuidador).filter((cuidador): cuidador is Cuidador => typeof cuidador.id === "number");
+  const content = (filters?.page ?? 0) === 0 ? combinarComCuidadoresRecentes(apiContent).slice(0, page.size) : apiContent;
+
+  return { ...page, content, numberOfElements: content.length, empty: content.length === 0 } as PageResponse<Cuidador>;
+}
+
+export async function listarCuidadores(filters?: CuidadorFilters) {
+  const data = await listarCuidadoresPaginado(filters);
+  return data.content;
 }
 
 export async function cadastrarCuidador(payload: CuidadorRequest) {

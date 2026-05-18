@@ -61,7 +61,7 @@ const INITIAL_POTRO_FORM: PotroForm = {
 const RESULTADO_GESTACAO_LABEL: Record<ResultadoGestacao, string> = {
   PRENHE: "Prenhe",
   VAZIA: "Vazia",
-  REABSORCAO: "Reabsorcao",
+  REABSORCAO: "Reabsorção",
   ABORTO: "Aborto",
 };
 
@@ -121,7 +121,7 @@ export default function RegistroParto() {
 
       try {
         const [gestacoesData, propriedadesData, partoData] = await Promise.all([
-          listarGestacoes(),
+          id ? listarGestacoes() : listarGestacoes({ resultado: "PRENHE", status: "EM_ANDAMENTO" }),
           listarPropriedades(),
           id ? buscarParto(id) : Promise.resolve(null),
         ]);
@@ -188,13 +188,15 @@ export default function RegistroParto() {
         return;
       }
 
+      const gestacaoId = requireNumber(form.gestacaoId, "Selecione a gestacao.");
       await criarParto({
-        gestacaoId: requireNumber(form.gestacaoId, "Selecione a gestacao."),
+        gestacaoId,
         propriedadeId: requireNumber(form.propriedadeId, "Selecione a propriedade."),
         dataHora: parseLocalDateTime(form.dataHora),
         ...updatePayload,
         potros: buildPotrosPayload(potro),
       });
+      setGestacoes((prev) => prev.filter((gestacao) => gestacao.id !== gestacaoId));
       setSuccessMsg("Parto cadastrado com sucesso.");
       window.setTimeout(() => navigate("/reproducao/partos"), 900);
     } catch (error) {

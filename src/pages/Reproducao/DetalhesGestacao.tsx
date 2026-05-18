@@ -7,13 +7,19 @@ import {
   type CheckupGestacional,
   type Gestacao,
   type ResultadoGestacao,
+  type StatusGestacao,
 } from "../../services/gestacoes";
 
 const RESULTADO_LABEL: Record<ResultadoGestacao, string> = {
   PRENHE: "Prenhe",
   VAZIA: "Vazia",
-  REABSORCAO: "Reabsorcao",
+  REABSORCAO: "Reabsorção",
   ABORTO: "Aborto",
+};
+
+const STATUS_LABEL: Record<StatusGestacao, string> = {
+  EM_ANDAMENTO: "Em andamento",
+  FINALIZADA: "Finalizada",
 };
 
 export default function DetalhesGestacao() {
@@ -85,6 +91,7 @@ export default function DetalhesGestacao() {
 
         <div className="grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-4">
           <Info label="Resultado" value={RESULTADO_LABEL[gestacao.resultado] ?? gestacao.resultado} />
+          <Info label="Status" value={STATUS_LABEL[gestacao.status] ?? gestacao.status} />
           <Info label="Previsao de Parto" value={formatDate(gestacao.dataPrevisaoParto)} />
           <Info label="Propriedade" value={getPropriedadeNome(gestacao)} />
           <Info label="Veterinario" value={getVeterinarioNome(gestacao)} />

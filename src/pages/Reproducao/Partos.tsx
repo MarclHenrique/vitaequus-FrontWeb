@@ -6,12 +6,13 @@ import { z } from "zod";
 import { Baby, Edit, Eye, Plus, Search, X } from "lucide-react";
 import { listarAnimais } from "../../services/animalService";
 import { listarGestacoes, type Gestacao, type ResultadoGestacao } from "../../services/gestacoes";
+import PaginationControls from "../../components/Pagination/PaginationControls";
 import {
   atualizarParto,
   atualizarPotroParto,
   criarParto,
   criarPotroParto,
-  listarPartos,
+  listarPartosPaginado,
   listarPotrosParto,
   type CondicaoNeonato,
   type Parto,
@@ -22,8 +23,6 @@ import {
   type TipoParto,
 } from "../../services/partos";
 import { listarPropriedades, type Propriedade } from "../../services/propriedades";
-
-const PAGE_SIZE = 8;
 
 const TIPO_PARTO_LABEL: Record<TipoParto, string> = {
   NORMAL: "Normal",
@@ -58,7 +57,7 @@ const SEXO_LABEL: Record<SexoPotro, string> = {
 const RESULTADO_GESTACAO_LABEL: Record<ResultadoGestacao, string> = {
   PRENHE: "Prenhe",
   VAZIA: "Vazia",
-  REABSORCAO: "Reabsorcao",
+  REABSORCAO: "Reabsorção",
   ABORTO: "Aborto",
 };
 
@@ -99,7 +98,8 @@ export default function Partos() {
   const [propriedadeId, setPropriedadeId] = useState("");
   const [dataInicio, setDataInicio] = useState("");
   const [dataFim, setDataFim] = useState("");
-  const [pagina, setPagina] = useState(1);
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(8);
   const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
   const [partoModalOpen, setPartoModalOpen] = useState(false);
   const [editingParto, setEditingParto] = useState<Parto | null>(null);
@@ -108,21 +108,30 @@ export default function Partos() {
   const [editingPotro, setEditingPotro] = useState<Potro | null>(null);
 
   const filters = useMemo(() => ({
+    busca: busca.trim() || undefined,
     gestacaoId: gestacaoId ? Number(gestacaoId) : undefined,
     doadoraId: doadoraId ? Number(doadoraId) : undefined,
     propriedadeId: propriedadeId ? Number(propriedadeId) : undefined,
     dataInicio: dataInicio || undefined,
     dataFim: dataFim || undefined,
-  }), [gestacaoId, doadoraId, propriedadeId, dataInicio, dataFim]);
+    page,
+    size: pageSize,
+    sort: "dataHora,desc",
+  }), [busca, gestacaoId, doadoraId, propriedadeId, dataInicio, dataFim, page, pageSize]);
 
   const partosQuery = useQuery({
     queryKey: ["partos", filters],
-    queryFn: () => listarPartos(filters),
+    queryFn: () => listarPartosPaginado(filters),
   });
 
   const gestacoesQuery = useQuery({
     queryKey: ["gestacoes"],
     queryFn: () => listarGestacoes(),
+  });
+
+  const gestacoesEmAndamentoQuery = useQuery({
+    queryKey: ["gestacoes", "parto-options", { resultado: "PRENHE", status: "EM_ANDAMENTO" }],
+    queryFn: () => listarGestacoes({ resultado: "PRENHE", status: "EM_ANDAMENTO" }),
   });
 
   const propriedadesQuery = useQuery({
@@ -156,6 +165,7 @@ export default function Partos() {
       showToast("success", "Parto cadastrado com sucesso.");
       setPartoModalOpen(false);
       void queryClient.invalidateQueries({ queryKey: ["partos"] });
+      void queryClient.invalidateQueries({ queryKey: ["gestacoes"] });
     },
     onError: (error) => showToast("error", getErrorText(error, "Nao foi possivel cadastrar o parto.")),
   });
@@ -202,30 +212,15 @@ export default function Partos() {
     onError: (error) => showToast("error", getErrorText(error, "Nao foi possivel salvar o potro.")),
   });
 
-  const partos = partosQuery.data ?? [];
+  const partos = useMemo(() => partosQuery.data?.content ?? [], [partosQuery.data]);
   const gestacoes = gestacoesQuery.data ?? [];
+  const gestacoesEmAndamento = gestacoesEmAndamentoQuery.data ?? [];
   const propriedades = propriedadesQuery.data ?? [];
-  const animais = animaisQuery.data ?? [];
+  const animais = useMemo(() => animaisQuery.data ?? [], [animaisQuery.data]);
   const doadoras = useMemo(() => animais.filter((animal) => animal.categoria === "EGUA" || animal.categoria === "RECEPTORA"), [animais]);
 
-  const partosFiltrados = useMemo(() => {
-    const termo = busca.trim().toLowerCase();
-    if (!termo) return partos;
-
-    return partos.filter((parto) =>
-      [
-        getDoadoraNome(parto),
-        getPropriedadeNome(parto),
-        parto.intercorrencias,
-        parto.observacoes,
-      ].some((value) => (value ?? "").toLowerCase().includes(termo)),
-    );
-  }, [partos, busca]);
-
-  const totalPaginas = Math.max(1, Math.ceil(partosFiltrados.length / PAGE_SIZE));
-  const partosPaginados = partosFiltrados.slice((pagina - 1) * PAGE_SIZE, pagina * PAGE_SIZE);
-  const isLoading = partosQuery.isLoading || gestacoesQuery.isLoading || propriedadesQuery.isLoading || animaisQuery.isLoading;
-  const errorMsg = [partosQuery.error, gestacoesQuery.error, propriedadesQuery.error, animaisQuery.error].find(Boolean);
+  const isLoading = partosQuery.isLoading || gestacoesQuery.isLoading || gestacoesEmAndamentoQuery.isLoading || propriedadesQuery.isLoading || animaisQuery.isLoading;
+  const errorMsg = [partosQuery.error, gestacoesQuery.error, gestacoesEmAndamentoQuery.error, propriedadesQuery.error, animaisQuery.error].find(Boolean);
 
   function showToast(type: "success" | "error", message: string) {
     setToast({ type, message });
@@ -278,26 +273,26 @@ export default function Partos() {
         <div className="grid gap-3 border-b border-neutral-100 p-6 md:grid-cols-2 xl:grid-cols-[1fr_auto_auto_auto_auto_auto] xl:items-center">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-            <input type="text" value={busca} onChange={(event) => { setBusca(event.target.value); setPagina(1); }} placeholder="Buscar por doadora, propriedade ou observacao..." className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
+            <input type="text" value={busca} onChange={(event) => { setBusca(event.target.value); setPage(0); }} placeholder="Buscar por doadora, propriedade ou observacao..." className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
           </div>
 
-          <select value={gestacaoId} onChange={(event) => { setGestacaoId(event.target.value); setPagina(1); }} className={compactInputClass}>
+          <select value={gestacaoId} onChange={(event) => { setGestacaoId(event.target.value); setPage(0); }} className={compactInputClass}>
             <option value="">Todas as gestacoes</option>
             {gestacoes.map((gestacao) => <option key={gestacao.id} value={gestacao.id}>{formatGestacaoLabel(gestacao)}</option>)}
           </select>
 
-          <select value={doadoraId} onChange={(event) => { setDoadoraId(event.target.value); setPagina(1); }} className={compactInputClass}>
+          <select value={doadoraId} onChange={(event) => { setDoadoraId(event.target.value); setPage(0); }} className={compactInputClass}>
             <option value="">Todas as doadoras</option>
             {doadoras.map((animal) => <option key={animal.id} value={animal.id}>{animal.nome || animal.identificacao}</option>)}
           </select>
 
-          <select value={propriedadeId} onChange={(event) => { setPropriedadeId(event.target.value); setPagina(1); }} className={compactInputClass}>
+          <select value={propriedadeId} onChange={(event) => { setPropriedadeId(event.target.value); setPage(0); }} className={compactInputClass}>
             <option value="">Todas as propriedades</option>
             {propriedades.map((propriedade) => <option key={propriedade.id} value={propriedade.id}>{propriedade.nome}</option>)}
           </select>
 
-          <input type="date" value={dataInicio} onChange={(event) => { setDataInicio(event.target.value); setPagina(1); }} title="Data inicial" className={compactInputClass} />
-          <input type="date" value={dataFim} onChange={(event) => { setDataFim(event.target.value); setPagina(1); }} title="Data final" className={compactInputClass} />
+          <input type="date" value={dataInicio} onChange={(event) => { setDataInicio(event.target.value); setPage(0); }} title="Data inicial" className={compactInputClass} />
+          <input type="date" value={dataFim} onChange={(event) => { setDataFim(event.target.value); setPage(0); }} title="Data final" className={compactInputClass} />
         </div>
 
         {(errorMsg || isLoading) && (
@@ -321,14 +316,18 @@ export default function Partos() {
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
-              {partosPaginados.map((parto) => (
+              {partos.map((parto) => (
                 <tr key={parto.id} className="transition-colors hover:bg-neutral-50">
                   <td className="px-6 py-4 font-semibold text-neutral-800">{getDoadoraNome(parto)}</td>
                   <td className="px-6 py-4 text-neutral-600">{getPropriedadeNome(parto)}</td>
                   <td className="whitespace-nowrap px-6 py-4 text-neutral-500">{formatDateTime(parto.dataHora)}</td>
                   <td className="px-6 py-4 text-neutral-600">{TIPO_PARTO_LABEL[parto.tipoParto] ?? parto.tipoParto}</td>
-                  <td className="px-6 py-4 text-neutral-600">{RESULTADO_PARTO_LABEL[parto.resultadoParto] ?? parto.resultadoParto}</td>
-                  <td className="px-6 py-4 text-neutral-600">{getQuantidadePotros(parto)}</td>
+                  <td className="px-6 py-4 text-neutral-600">
+                    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${parto.resultadoParto === "VIVO" ? "bg-green-100 text-green-700" : "bg-neutral-200 text-neutral-600"}`}>
+                      {RESULTADO_PARTO_LABEL[parto.resultadoParto] ?? parto.resultadoParto}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 font-semibold text-neutral-700">{getQuantidadePotros(parto)}</td>
                   <td className="px-6 py-4">
                     <div className="flex items-center justify-end gap-1">
                       <button type="button" onClick={() => setDetailParto(parto)} aria-label="Ver detalhes" title="Ver detalhes" className="rounded-lg p-2 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-brand-blue">
@@ -342,7 +341,7 @@ export default function Partos() {
                 </tr>
               ))}
 
-              {partosPaginados.length === 0 && (
+              {partos.length === 0 && (
                 <tr>
                   <td colSpan={7} className="px-6 py-12 text-center text-sm text-neutral-400">
                     Nenhum parto encontrado com os filtros selecionados.
@@ -353,19 +352,15 @@ export default function Partos() {
           </table>
         </div>
 
-        <div className="flex items-center justify-between border-t border-neutral-100 px-6 py-4 text-sm text-neutral-500">
-          <span>Pagina {pagina} de {totalPaginas}</span>
-          <div className="flex gap-2">
-            <button type="button" onClick={() => setPagina((value) => Math.max(1, value - 1))} disabled={pagina === 1} className="rounded-lg border border-neutral-200 px-3 py-1.5 font-semibold transition hover:bg-neutral-50 disabled:opacity-50">Anterior</button>
-            <button type="button" onClick={() => setPagina((value) => Math.min(totalPaginas, value + 1))} disabled={pagina === totalPaginas} className="rounded-lg border border-neutral-200 px-3 py-1.5 font-semibold transition hover:bg-neutral-50 disabled:opacity-50">Proxima</button>
-          </div>
-        </div>
+        {partosQuery.data && (
+          <PaginationControls page={partosQuery.data} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(0); }} />
+        )}
       </div>
 
       {partoModalOpen && (
         <PartoFormModal
           parto={editingParto}
-          gestacoes={gestacoes}
+          gestacoes={editingParto ? gestacoes : gestacoesEmAndamento}
           propriedades={propriedades}
           isSaving={createPartoMutation.isPending || updatePartoMutation.isPending}
           onClose={() => { setPartoModalOpen(false); setEditingParto(null); }}

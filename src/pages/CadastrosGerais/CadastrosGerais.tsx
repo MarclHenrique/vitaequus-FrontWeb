@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Database, Edit, Link2, MapPin, Plus, Power, Save, Truck, Users } from "lucide-react";
+import { Database, Edit, Link2, MapPin, Plus, Power, Save, Search, Truck, Users } from "lucide-react";
+import PaginationControls from "../../components/Pagination/PaginationControls";
 import {
   alterarStatusVinculoCuidador,
   atualizarCuidador,
   cadastrarCuidador,
   listarCuidadores,
+  listarCuidadoresPaginado,
   listarPropriedadesDoCuidador,
   vincularCuidadorPropriedade,
   type CuidadorRequest,
@@ -14,24 +16,24 @@ import {
   alterarStatusRaca,
   atualizarRaca,
   cadastrarRaca,
-  listarRacas,
+  listarRacasPaginado,
 } from "../../services/racaService";
 import {
   combinarComProprietariosRecentes,
   excluirProprietario,
-  listarProprietarios,
+  listarProprietariosPaginado,
   removerProprietarioRecente,
   type Proprietario,
 } from "../../services/proprietarios";
 import {
   excluirPropriedade,
-  listarPropriedades,
+  listarPropriedadesPaginado,
   listarProprietariosDaPropriedade,
   type Propriedade,
   type ProprietarioResumo,
 } from "../../services/propriedades";
-import { excluirFornecedor, listarFornecedores, type Fornecedor } from "../../services/fornecedores";
-import type { Cuidador, CuidadorPropriedade, Raca, StatusNumerico } from "../../types/api";
+import { excluirFornecedor, listarFornecedoresPaginado, type Fornecedor } from "../../services/fornecedores";
+import type { Cuidador, CuidadorPropriedade, PageResponse, Raca, StatusNumerico } from "../../types/api";
 
 type TabKey = "proprietarios" | "propriedades" | "racas" | "cuidadores" | "fornecedores";
 
@@ -81,6 +83,10 @@ export default function CadastrosGerais() {
   const [cuidadores, setCuidadores] = useState<Cuidador[]>([]);
   const [fornecedores, setFornecedores] = useState<Fornecedor[]>([]);
   const [vinculos, setVinculos] = useState<Record<number, CuidadorPropriedade[]>>({});
+  const [pageInfo, setPageInfo] = useState<PageResponse<unknown> | null>(null);
+  const [busca, setBusca] = useState("");
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(8);
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -94,14 +100,18 @@ export default function CadastrosGerais() {
 
   useEffect(() => {
     const nextTab = getInitialTab(location.state);
-    if (nextTab !== activeTab) setActiveTab(nextTab);
+    if (nextTab !== activeTab) {
+      setBusca("");
+      setPage(0);
+      setActiveTab(nextTab);
+    }
   }, [location.state]);
 
   useEffect(() => {
     setMessage("");
     setErrorMsg("");
     void carregarAba(activeTab);
-  }, [activeTab]);
+  }, [activeTab, page, pageSize, busca]);
 
   async function carregarAba(tab: TabKey) {
     setIsLoading(true);
@@ -109,29 +119,43 @@ export default function CadastrosGerais() {
 
     try {
       if (tab === "proprietarios") {
-        const data = await listarProprietarios();
-        setProprietarios(combinarComProprietariosRecentes(data).map(mapProprietarioToSummary));
+        const data = await listarProprietariosPaginado({ busca: busca.trim() || undefined, page, size: pageSize, sort: "nome,asc" });
+        setProprietarios(combinarComProprietariosRecentes(data.content).map(mapProprietarioToSummary));
+        setPageInfo(data);
       }
 
       if (tab === "propriedades" || tab === "cuidadores") {
-        const data = await listarPropriedades();
+        const dataPage = await listarPropriedadesPaginado({
+          busca: tab === "propriedades" ? busca.trim() || undefined : undefined,
+          page: tab === "propriedades" ? page : 0,
+          size: tab === "propriedades" ? pageSize : 1000,
+          sort: "nome,asc",
+        });
+        const data = dataPage.content;
         const proprietariosPorPropriedade = await carregarProprietariosDasPropriedades(data);
         setPropriedadesRaw(data);
         setPropriedades(data.map((item) => mapPropriedadeToSummary(item, proprietariosPorPropriedade.get(item.id) ?? [])));
+        if (tab === "propriedades") setPageInfo(dataPage);
       }
 
       if (tab === "racas") {
-        setRacas(await listarRacas());
+        const data = await listarRacasPaginado({ busca: busca.trim() || undefined, page, size: pageSize, sort: "nome,asc" });
+        setRacas(data.content);
+        setPageInfo(data);
       }
 
       if (tab === "cuidadores") {
-        const data = await listarCuidadores();
+        const dataPage = await listarCuidadoresPaginado({ busca: busca.trim() || undefined, page, size: pageSize, sort: "nome,asc" });
+        const data = dataPage.content;
         setCuidadores(data);
         await carregarVinculosCuidadores(data);
+        setPageInfo(dataPage);
       }
 
       if (tab === "fornecedores") {
-        setFornecedores(await listarFornecedores());
+        const data = await listarFornecedoresPaginado({ busca: busca.trim() || undefined, page, size: pageSize, sort: "nome,asc" });
+        setFornecedores(data.content);
+        setPageInfo(data);
       }
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar os dados.");
@@ -173,7 +197,7 @@ export default function CadastrosGerais() {
     try {
       await excluirProprietario(id);
       removerProprietarioRecente(id);
-      setProprietarios((prev) => prev.filter((item) => item.id !== id));
+      await carregarAba("proprietarios");
       setMessage("Proprietario removido com sucesso.");
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel excluir o proprietario.");
@@ -189,7 +213,7 @@ export default function CadastrosGerais() {
 
     try {
       await excluirPropriedade(id);
-      setPropriedades((prev) => prev.filter((item) => item.id !== id));
+      await carregarAba("propriedades");
       setMessage("Propriedade removida com sucesso.");
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel excluir a propriedade.");
@@ -206,7 +230,7 @@ export default function CadastrosGerais() {
 
     try {
       await excluirFornecedor(id);
-      setFornecedores(await listarFornecedores());
+      await carregarAba("fornecedores");
       setMessage("Fornecedor removido com sucesso.");
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel excluir o fornecedor.");
@@ -230,7 +254,7 @@ export default function CadastrosGerais() {
         setMessage("Raca cadastrada com sucesso.");
       }
       setRacaForm({ id: "", nome: "" });
-      setRacas(await listarRacas());
+      await carregarAba("racas");
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel salvar a raca.");
     } finally {
@@ -243,7 +267,7 @@ export default function CadastrosGerais() {
     setErrorMsg("");
     try {
       await alterarStatusRaca(raca.id, nextStatus);
-      setRacas(await listarRacas());
+      await carregarAba("racas");
       setMessage(nextStatus === 0 ? "Raca ativada." : "Raca inativada.");
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel alterar o status da raca.");
@@ -274,7 +298,7 @@ export default function CadastrosGerais() {
       }
 
       setCuidadorForm({ ...EMPTY_CUIDADOR, id: "" });
-      const data = await listarCuidadores();
+      const data = await listarCuidadores({ busca: busca.trim() || undefined, page, size: pageSize, sort: "nome,asc" });
       setCuidadores(data);
       await carregarVinculosCuidadores(data);
     } catch (error) {
@@ -298,7 +322,7 @@ export default function CadastrosGerais() {
     try {
       await vincularCuidadorPropriedade(vinculoForm.cuidadorId, Number(vinculoForm.propriedadeId));
       setVinculoForm({ cuidadorId: "", propriedadeId: "" });
-      const data = await listarCuidadores();
+      const data = await listarCuidadores({ busca: busca.trim() || undefined, page, size: pageSize, sort: "nome,asc" });
       setCuidadores(data);
       await carregarVinculosCuidadores(data);
       setMessage("Cuidador vinculado a propriedade.");
@@ -348,7 +372,11 @@ export default function CadastrosGerais() {
           <button
             key={tab.key}
             type="button"
-            onClick={() => setActiveTab(tab.key)}
+            onClick={() => {
+              setBusca("");
+              setPage(0);
+              setActiveTab(tab.key);
+            }}
             className={`inline-flex items-center gap-2 whitespace-nowrap px-6 py-3.5 text-sm font-semibold transition-colors ${
               tab.key === activeTab ? "border-b-2 border-brand-blue text-brand-blue" : "text-gray-500 hover:text-gray-700"
             }`}
@@ -357,6 +385,13 @@ export default function CadastrosGerais() {
             {tab.label}
           </button>
         ))}
+      </div>
+
+      <div className="grid gap-3 border-b border-neutral-100 p-6 md:grid-cols-[1fr_auto] md:items-center">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+          <input type="text" value={busca} onChange={(event) => { setBusca(event.target.value); setPage(0); }} placeholder={`Buscar em ${currentTab.label.toLowerCase()}...`} className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
+        </div>
       </div>
 
       {(message || errorMsg || isLoading) && (
@@ -392,6 +427,9 @@ export default function CadastrosGerais() {
           isDeletingId,
         )}
       {activeTab === "fornecedores" && renderFornecedoresTable(fornecedores, (id) => navigate(`/cadastros/fornecedor/editar/${id}`), handleDeleteFornecedor, isDeletingId)}
+      {pageInfo && (
+        <PaginationControls page={pageInfo} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(0); }} />
+      )}
     </div>
   );
 }
