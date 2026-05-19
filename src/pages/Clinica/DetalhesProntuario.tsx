@@ -12,26 +12,13 @@ import {
   type MedicacaoAtendimento,
   type ViaAdministracao,
 } from "../../services/atendimentos";
-
-const TIPO_LABEL: Record<string, string> = {
-  CLINICO_GERAL: "Clinico geral",
-  VACINACAO: "Vacinacao",
-  VERMIFUGACAO: "Vermifugacao",
-  EXAME_LABORATORIO: "Exame laboratorio",
-};
-
-const VIA_LABEL: Record<string, string> = {
-  INTRAVENOSA: "Intravenosa",
-  INTRAMUSCULAR: "Intramuscular",
-  ORAL: "Oral",
-  SUBCUTANEA: "Subcutanea",
-};
+import { formatTipoAtendimento, formatViaAdministracao } from "../../utils/formatters";
 
 const VIAS: { value: ViaAdministracao; label: string }[] = [
-  { value: "INTRAVENOSA", label: "Intravenosa" },
-  { value: "INTRAMUSCULAR", label: "Intramuscular" },
-  { value: "ORAL", label: "Oral" },
-  { value: "SUBCUTANEA", label: "Subcutanea" },
+  { value: "INTRAVENOSA", label: formatViaAdministracao("INTRAVENOSA") },
+  { value: "INTRAMUSCULAR", label: formatViaAdministracao("INTRAMUSCULAR") },
+  { value: "ORAL", label: formatViaAdministracao("ORAL") },
+  { value: "SUBCUTANEA", label: formatViaAdministracao("SUBCUTANEA") },
 ];
 
 const inputClass =
@@ -51,6 +38,7 @@ export default function DetalhesProntuario() {
   const [deletingMedId, setDeletingMedId] = useState<number | null>(null);
   const [message, setMessage] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const insumosById = new Map(insumos.map((insumo) => [insumo.id, insumo.nomeComercial]));
 
   useEffect(() => {
     void carregarDados();
@@ -194,7 +182,7 @@ export default function DetalhesProntuario() {
               <Info label="Paciente / Animal" value={getAnimalNome(atendimento)} />
               <Info label="Propriedade" value={getPropriedadeNome(atendimento)} />
               <Info label="Veterinario Responsavel" value={getVeterinarioNome(atendimento)} />
-              <Info label="Tipo de Atendimento" value={TIPO_LABEL[atendimento.tipoAtendimento] ?? atendimento.tipoAtendimento} />
+              <Info label="Tipo de Atendimento" value={formatTipoAtendimento(atendimento.tipoAtendimento)} />
             </div>
           </div>
 
@@ -232,9 +220,9 @@ export default function DetalhesProntuario() {
                 {medicacoes.map((med) => (
                   <div key={med.id} className="rounded-lg border border-neutral-200 p-4 transition hover:border-brand-blue/30">
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto]">
-                      <Info label="Insumo" value={getInsumoNome(med)} compact />
+                      <Info label="Insumo" value={getInsumoNome(med, insumosById)} compact />
                       <Info label="Dose" value={med.dose} compact />
-                      <Info label="Via de Admin." value={VIA_LABEL[med.viaAdministracao] ?? med.viaAdministracao} compact />
+                      <Info label="Via de Admin." value={formatViaAdministracao(med.viaAdministracao)} compact />
                       <Info label="Observacoes" value={med.observacoes || "-"} compact />
                       <div className="flex items-center justify-end print:hidden">
                         <button type="button" onClick={() => handleDeleteMedicacao(med.id)} disabled={deletingMedId === med.id} aria-label="Remover medicacao" title="Remover medicacao" className="rounded-lg p-2 text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-60">
@@ -330,7 +318,7 @@ function getPropriedadeNome(atendimento: Atendimento) {
   if (atendimento.propriedadeNome) return atendimento.propriedadeNome;
   if (typeof atendimento.propriedade === "string") return atendimento.propriedade;
   if (typeof atendimento.propriedade === "object" && atendimento.propriedade?.nome) return atendimento.propriedade.nome;
-  return atendimento.propriedadeId ? `Propriedade #${atendimento.propriedadeId}` : "Nao informada";
+  return "Propriedade não informada";
 }
 
 function getVeterinarioNome(atendimento: Atendimento) {
@@ -340,12 +328,15 @@ function getVeterinarioNome(atendimento: Atendimento) {
   return "Nao informado";
 }
 
-function getInsumoNome(med: MedicacaoAtendimento) {
+function getInsumoNome(med: MedicacaoAtendimento, insumosById: Map<number, string>) {
   if (med.insumoNome) return med.insumoNome;
+  if (med.insumoNomeComercial) return med.insumoNomeComercial;
+  if (med.nomeComercial) return med.nomeComercial;
   if (typeof med.insumo === "string") return med.insumo;
   if (typeof med.insumo === "object" && med.insumo?.nomeComercial) return med.insumo.nomeComercial;
   if (typeof med.insumo === "object" && med.insumo?.nome) return med.insumo.nome;
-  return med.insumoId ? `Insumo #${med.insumoId}` : "Nao informado";
+  if (med.insumoId && insumosById.has(med.insumoId)) return insumosById.get(med.insumoId)!;
+  return "Insumo não informado";
 }
 
 function formatDateTime(value?: string) {

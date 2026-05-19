@@ -4,8 +4,10 @@ import { Edit, Eye, Mars, Plus, Search, Venus } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import PaginationControls from "../../components/Pagination/PaginationControls";
 import { listarAnimaisPaginado } from "../../services/animalService";
+import { listarRacas } from "../../services/racaService";
 import { listarPropriedades, type Propriedade } from "../../services/propriedades";
-import type { Animal, CategoriaAnimal, StatusAnimal } from "../../types/api";
+import type { Animal, CategoriaAnimal, Raca, StatusAnimal } from "../../types/api";
+import { formatCategoria, formatSexo, formatStatusAnimal } from "../../utils/formatters";
 
 const CATEGORIAS: CategoriaAnimal[] = ["GARANHAO", "EGUA", "POTRO", "RECEPTORA"];
 const STATUS: StatusAnimal[] = ["ATIVO", "VENDIDO", "OBITO"];
@@ -14,12 +16,6 @@ const STATUS_BADGE: Record<StatusAnimal, string> = {
   ATIVO: "bg-emerald-100 text-emerald-700",
   VENDIDO: "bg-blue-100 text-blue-700",
   OBITO: "bg-neutral-200 text-neutral-600",
-};
-
-const STATUS_LABEL: Record<StatusAnimal, string> = {
-  ATIVO: "Ativo",
-  VENDIDO: "Vendido",
-  OBITO: "Obito",
 };
 
 const AVATAR_COLORS = ["bg-brand-blue", "bg-amber-500", "bg-rose-500", "bg-indigo-500", "bg-emerald-600", "bg-violet-500"];
@@ -32,6 +28,7 @@ export default function Plantel() {
   const [status, setStatus] = useState("");
   const [propriedadeId, setPropriedadeId] = useState("");
   const [propriedades, setPropriedades] = useState<Propriedade[]>([]);
+  const [racas, setRacas] = useState<Raca[]>([]);
   const [errorMsg, setErrorMsg] = useState("");
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(8);
@@ -41,9 +38,10 @@ export default function Plantel() {
 
     async function carregarPropriedades() {
       try {
-        const data = await listarPropriedades();
+        const [data, racasData] = await Promise.all([listarPropriedades(), listarRacas()]);
         if (!isMounted) return;
         setPropriedades(data);
+        setRacas(racasData);
 
         const propriedadeNome = location.state?.propriedadeNome;
         if (typeof propriedadeNome === "string") {
@@ -81,17 +79,19 @@ export default function Plantel() {
 
   const animais = animaisQuery.data?.content ?? [];
   const isLoading = animaisQuery.isLoading;
+  const racasById = useMemo(() => new Map(racas.map((raca) => [raca.id, raca.nome])), [racas]);
+  const propriedadesById = useMemo(() => new Map(propriedades.map((propriedade) => [propriedade.id, propriedade.nome])), [propriedades]);
 
   const animaisFiltrados = useMemo(() => {
     const termo = busca.trim().toLowerCase();
     if (!termo) return animais;
 
     return animais.filter((animal) => {
-      return [animal.nome, animal.identificacao, getRacaNome(animal), getPropriedadeNome(animal)]
+      return [animal.nome, animal.identificacao, getRacaNome(animal, racasById), getPropriedadeNome(animal, propriedadesById)]
         .filter(Boolean)
         .some((value) => value.toLowerCase().includes(termo));
     });
-  }, [animais, busca]);
+  }, [animais, busca, propriedadesById, racasById]);
 
   return (
     <div className="rounded-xl border border-neutral-200 bg-white shadow-sm">
@@ -122,11 +122,11 @@ export default function Plantel() {
         </div>
         <select value={categoria} onChange={(event) => { setCategoria(event.target.value); setPage(0); }} className="rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20">
           <option value="">Todas categorias</option>
-          {CATEGORIAS.map((item) => <option key={item} value={item}>{item}</option>)}
+          {CATEGORIAS.map((item) => <option key={item} value={item}>{formatCategoria(item)}</option>)}
         </select>
         <select value={status} onChange={(event) => { setStatus(event.target.value); setPage(0); }} className="rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20">
           <option value="">Todos status</option>
-          {STATUS.map((item) => <option key={item} value={item}>{STATUS_LABEL[item]}</option>)}
+          {STATUS.map((item) => <option key={item} value={item}>{formatStatusAnimal(item)}</option>)}
         </select>
       </div>
 
@@ -166,14 +166,16 @@ export default function Plantel() {
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-2 text-neutral-700">
-                      {animal.categoria}
+                      {formatCategoria(animal.categoria)}
+                      <span className="text-neutral-400">/</span>
+                      {formatSexo(animal.sexo)}
                       {animal.sexo === "M" ? <Mars className="h-4 w-4 text-blue-500" /> : <Venus className="h-4 w-4 text-pink-500" />}
                     </div>
                   </td>
-                  <td className="px-6 py-4 text-neutral-600">{getRacaNome(animal)} / {animal.pelagem || "-"}</td>
-                  <td className="px-6 py-4 text-neutral-600">{getPropriedadeNome(animal)}</td>
+                  <td className="px-6 py-4 text-neutral-600">{getRacaNome(animal, racasById)} / {animal.pelagem || "-"}</td>
+                  <td className="px-6 py-4 text-neutral-600">{getPropriedadeNome(animal, propriedadesById)}</td>
                   <td className="px-6 py-4">
-                    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_BADGE[animal.status]}`}>{STATUS_LABEL[animal.status]}</span>
+                    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_BADGE[animal.status]}`}>{formatStatusAnimal(animal.status)}</span>
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center justify-end gap-1">
@@ -201,14 +203,18 @@ function getInitials(nome: string) {
   return nome.split(" ").filter(Boolean).map((part) => part[0]).join("").slice(0, 2).toUpperCase() || "EQ";
 }
 
-function getRacaNome(animal: Animal) {
+function getRacaNome(animal: Animal, racasById: Map<number, string>) {
+  if (animal.racaNome) return animal.racaNome;
   if (typeof animal.raca === "string") return animal.raca;
   if (animal.raca?.nome) return animal.raca.nome;
-  return animal.racaId ? `Raca #${animal.racaId}` : "-";
+  if (animal.racaId && racasById.has(animal.racaId)) return racasById.get(animal.racaId)!;
+  return "Raça não informada";
 }
 
-function getPropriedadeNome(animal: Animal) {
+function getPropriedadeNome(animal: Animal, propriedadesById: Map<number, string>) {
+  if (animal.propriedadeNome) return animal.propriedadeNome;
   if (typeof animal.propriedade === "string") return animal.propriedade;
   if (animal.propriedade?.nome) return animal.propriedade.nome;
-  return animal.propriedadeId ? `Propriedade #${animal.propriedadeId}` : "-";
+  if (animal.propriedadeId && propriedadesById.has(animal.propriedadeId)) return propriedadesById.get(animal.propriedadeId)!;
+  return "Propriedade não informada";
 }

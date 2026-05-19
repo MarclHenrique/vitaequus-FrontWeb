@@ -9,15 +9,16 @@ import {
   type ResultadoGestacao,
   type StatusGestacao,
 } from "../../services/gestacoes";
+import { formatResultadoGestacao, formatStatusGestacao, humanizeEnum } from "../../utils/formatters";
 
-const RESULTADO_LABEL: Record<ResultadoGestacao, string> = {
+export const RESULTADO_LABEL: Record<ResultadoGestacao, string> = {
   PRENHE: "Prenhe",
   VAZIA: "Vazia",
   REABSORCAO: "Reabsorção",
   ABORTO: "Aborto",
 };
 
-const STATUS_LABEL: Record<StatusGestacao, string> = {
+export const STATUS_LABEL: Record<StatusGestacao, string> = {
   EM_ANDAMENTO: "Em andamento",
   FINALIZADA: "Finalizada",
 };
@@ -90,8 +91,8 @@ export default function DetalhesGestacao() {
         </div>
 
         <div className="grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-4">
-          <Info label="Resultado" value={RESULTADO_LABEL[gestacao.resultado] ?? gestacao.resultado} />
-          <Info label="Status" value={STATUS_LABEL[gestacao.status] ?? gestacao.status} />
+          <Info label="Resultado" value={formatResultadoGestacao(gestacao.resultado)} />
+          <Info label="Status" value={formatStatusGestacao(gestacao.status)} />
           <Info label="Previsao de Parto" value={formatDate(gestacao.dataPrevisaoParto)} />
           <Info label="Propriedade" value={getPropriedadeNome(gestacao)} />
           <Info label="Veterinario" value={getVeterinarioNome(gestacao)} />
@@ -129,7 +130,7 @@ export default function DetalhesGestacao() {
                 <tr key={checkup.id} className="transition-colors hover:bg-neutral-50">
                   <td className="whitespace-nowrap px-6 py-4 text-neutral-500">{formatDateTime(checkup.dataHora)}</td>
                   <td className="px-6 py-4 text-neutral-600">{getCheckupVeterinarioNome(checkup)}</td>
-                  <td className="px-6 py-4 font-semibold text-neutral-800">{checkup.resultado || "-"}</td>
+                  <td className="px-6 py-4 font-semibold text-neutral-800">{checkup.resultado ? humanizeEnum(checkup.resultado) : "-"}</td>
                   <td className="max-w-xs truncate px-6 py-4 text-neutral-600">{checkup.observacoes || "-"}</td>
                   <td className="px-6 py-4">
                     <div className="flex items-center justify-end">

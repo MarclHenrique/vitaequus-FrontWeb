@@ -33,6 +33,8 @@ export interface AtendimentoUpdatePayload {
 export interface MedicacaoAtendimento extends MedicacaoPayload {
   id: number;
   insumoNome?: string;
+  insumoNomeComercial?: string;
+  nomeComercial?: string;
   insumo?: {
     id?: number;
     nomeComercial?: string;

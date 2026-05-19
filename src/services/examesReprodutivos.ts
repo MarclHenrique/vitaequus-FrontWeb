@@ -31,7 +31,9 @@ export interface ExameReprodutivo extends ExameReprodutivoPayload {
   animalNome?: string;
   propriedadeNome?: string;
   veterinarioNome?: string;
+  insumoNome?: string;
   insumoNomeComercial?: string;
+  nomeComercial?: string;
   animal?: { id?: number; nome?: string; identificacao?: string } | string | null;
   propriedade?: { id?: number; nome?: string } | string | null;
   veterinario?: { id?: number; nome?: string } | string | null;

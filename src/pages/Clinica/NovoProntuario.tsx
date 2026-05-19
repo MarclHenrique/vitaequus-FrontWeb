@@ -7,6 +7,7 @@ import { listarInsumos, type Insumo } from "../../services/insumos";
 import { listarPropriedades, type Propriedade } from "../../services/propriedades";
 import { cadastrarAtendimento, type MedicacaoPayload, type TipoAtendimento, type ViaAdministracao } from "../../services/atendimentos";
 import type { Animal } from "../../types/api";
+import { formatTipoAtendimento, formatViaAdministracao } from "../../utils/formatters";
 
 interface MedicacaoForm {
   id: string;
@@ -37,17 +38,17 @@ const INITIAL_FORM: ProntuarioForm = {
 };
 
 const TIPOS: { value: TipoAtendimento; label: string }[] = [
-  { value: "CLINICO_GERAL", label: "Clinico geral" },
-  { value: "VACINACAO", label: "Vacinacao" },
-  { value: "VERMIFUGACAO", label: "Vermifugacao" },
-  { value: "EXAME_LABORATORIO", label: "Exame laboratorio" },
+  { value: "CLINICO_GERAL", label: formatTipoAtendimento("CLINICO_GERAL") },
+  { value: "VACINACAO", label: formatTipoAtendimento("VACINACAO") },
+  { value: "VERMIFUGACAO", label: formatTipoAtendimento("VERMIFUGACAO") },
+  { value: "EXAME_LABORATORIO", label: formatTipoAtendimento("EXAME_LABORATORIO") },
 ];
 
 const VIAS: { value: ViaAdministracao; label: string }[] = [
-  { value: "INTRAVENOSA", label: "Intravenosa" },
-  { value: "INTRAMUSCULAR", label: "Intramuscular" },
-  { value: "ORAL", label: "Oral" },
-  { value: "SUBCUTANEA", label: "Subcutanea" },
+  { value: "INTRAVENOSA", label: formatViaAdministracao("INTRAVENOSA") },
+  { value: "INTRAMUSCULAR", label: formatViaAdministracao("INTRAMUSCULAR") },
+  { value: "ORAL", label: formatViaAdministracao("ORAL") },
+  { value: "SUBCUTANEA", label: formatViaAdministracao("SUBCUTANEA") },
 ];
 
 const inputClass =

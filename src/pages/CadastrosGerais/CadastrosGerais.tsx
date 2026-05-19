@@ -769,6 +769,5 @@ function getVinculoNome(vinculo: CuidadorPropriedade) {
   if (vinculo.nomePropriedade) return vinculo.nomePropriedade;
   if (typeof vinculo.propriedade === "string") return vinculo.propriedade;
   if (typeof vinculo.propriedade === "object" && vinculo.propriedade !== null && vinculo.propriedade.nome) return vinculo.propriedade.nome;
-  const propriedadeId = getVinculoPropriedadeId(vinculo);
-  return propriedadeId ? `Propriedade #${propriedadeId}` : `Vinculo #${vinculo.id}`;
+  return "Propriedade não informada";
 }

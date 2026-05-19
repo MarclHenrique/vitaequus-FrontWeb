@@ -7,24 +7,10 @@ import PaginationControls from "../../components/Pagination/PaginationControls";
 import {
   listarCoberturasPaginado,
   type Cobertura,
-  type TipoProcedimentoCobertura,
-  type TipoSemen,
 } from "../../services/coberturas";
 import { listarPropriedades, type Propriedade } from "../../services/propriedades";
 import type { Animal } from "../../types/api";
-
-const TIPO_PROCEDIMENTO_LABEL: Record<TipoProcedimentoCobertura, string> = {
-  MONTA_NATURAL: "Monta Natural",
-  IA: "Inseminacao Artificial",
-  TE: "Transferencia de Embriao",
-  ICSI: "ICSI",
-};
-
-const TIPO_SEMEN_LABEL: Record<TipoSemen, string> = {
-  FRESCO: "Fresco",
-  RESFRIADO: "Resfriado",
-  CONGELADO: "Congelado",
-};
+import { formatTipoProcedimento, formatTipoSemen } from "../../utils/formatters";
 
 const inputClass =
   "rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20";
@@ -166,8 +152,8 @@ export default function Coberturas() {
                 <td className="px-6 py-4 font-semibold text-neutral-800">{getDoadoraNome(cobertura)}</td>
                 <td className="px-6 py-4 text-neutral-600">{getProdutorNome(cobertura)}</td>
                 <td className="px-6 py-4 text-neutral-600">{getPropriedadeNome(cobertura)}</td>
-                <td className="px-6 py-4 text-neutral-600">{TIPO_PROCEDIMENTO_LABEL[cobertura.tipoProcedimento] ?? cobertura.tipoProcedimento}</td>
-                <td className="px-6 py-4 text-neutral-600">{cobertura.tipoSemen ? TIPO_SEMEN_LABEL[cobertura.tipoSemen] ?? cobertura.tipoSemen : "-"}</td>
+                <td className="px-6 py-4 text-neutral-600">{formatTipoProcedimento(cobertura.tipoProcedimento)}</td>
+                <td className="px-6 py-4 text-neutral-600">{formatTipoSemen(cobertura.tipoSemen, "-")}</td>
                 <td className="max-w-xs truncate px-6 py-4 text-neutral-600">{cobertura.observacoes || "-"}</td>
                 <td className="px-6 py-4">
                   <div className="flex items-center justify-end">
@@ -214,7 +200,7 @@ function getPropriedadeNome(cobertura: Cobertura) {
   if (cobertura.propriedadeNome) return cobertura.propriedadeNome;
   if (typeof cobertura.propriedade === "string") return cobertura.propriedade;
   if (typeof cobertura.propriedade === "object" && cobertura.propriedade?.nome) return cobertura.propriedade.nome;
-  return cobertura.propriedadeId ? `Propriedade #${cobertura.propriedadeId}` : "Nao informada";
+  return "Propriedade não informada";
 }
 
 function formatDateTime(value?: string) {

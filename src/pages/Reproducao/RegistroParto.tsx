@@ -15,6 +15,14 @@ import {
   type TipoParto,
 } from "../../services/partos";
 import { listarPropriedades, type Propriedade } from "../../services/propriedades";
+import {
+  formatCondicaoNeonato,
+  formatResultadoGestacao,
+  formatResultadoParto,
+  formatResultadoPotro,
+  formatSexo,
+  formatTipoParto,
+} from "../../utils/formatters";
 
 interface PartoForm {
   gestacaoId: string;
@@ -58,7 +66,7 @@ const INITIAL_POTRO_FORM: PotroForm = {
   observacoes: "",
 };
 
-const RESULTADO_GESTACAO_LABEL: Record<ResultadoGestacao, string> = {
+export const RESULTADO_GESTACAO_LABEL: Record<ResultadoGestacao, string> = {
   PRENHE: "Prenhe",
   VAZIA: "Vazia",
   REABSORCAO: "Reabsorção",
@@ -66,33 +74,33 @@ const RESULTADO_GESTACAO_LABEL: Record<ResultadoGestacao, string> = {
 };
 
 const TIPO_PARTO_OPTIONS: { value: TipoParto; label: string }[] = [
-  { value: "NORMAL", label: "Normal" },
-  { value: "DISTOCICO", label: "Distocico" },
-  { value: "CESARIANA", label: "Cesariana" },
+  { value: "NORMAL", label: formatTipoParto("NORMAL") },
+  { value: "DISTOCICO", label: formatTipoParto("DISTOCICO") },
+  { value: "CESARIANA", label: formatTipoParto("CESARIANA") },
 ];
 
 const RESULTADO_PARTO_OPTIONS: { value: ResultadoParto; label: string }[] = [
-  { value: "VIVO", label: "Vivo" },
-  { value: "MORTO", label: "Morto" },
+  { value: "VIVO", label: formatResultadoParto("VIVO") },
+  { value: "MORTO", label: formatResultadoParto("MORTO") },
 ];
 
 const RESULTADO_POTRO_OPTIONS: { value: ResultadoPotro; label: string }[] = [
-  { value: "VIVO", label: "Vivo" },
-  { value: "MORTO", label: "Morto" },
-  { value: "NATIMORTO", label: "Natimorto" },
+  { value: "VIVO", label: formatResultadoPotro("VIVO") },
+  { value: "MORTO", label: formatResultadoPotro("MORTO") },
+  { value: "NATIMORTO", label: formatResultadoPotro("NATIMORTO") },
 ];
 
 const CONDICAO_NEONATO_OPTIONS: { value: CondicaoNeonato; label: string }[] = [
-  { value: "NORMAL", label: "Normal" },
-  { value: "PREMATURO", label: "Prematuro" },
-  { value: "FRACO", label: "Fraco" },
-  { value: "NECESSITA_OBSERVACAO", label: "Necessita observacao" },
-  { value: "INTERNADO", label: "Internado" },
+  { value: "NORMAL", label: formatCondicaoNeonato("NORMAL") },
+  { value: "PREMATURO", label: formatCondicaoNeonato("PREMATURO") },
+  { value: "FRACO", label: formatCondicaoNeonato("FRACO") },
+  { value: "NECESSITA_OBSERVACAO", label: formatCondicaoNeonato("NECESSITA_OBSERVACAO") },
+  { value: "INTERNADO", label: formatCondicaoNeonato("INTERNADO") },
 ];
 
 const SEXO_OPTIONS: { value: SexoPotro; label: string }[] = [
-  { value: "M", label: "Macho" },
-  { value: "F", label: "Femea" },
+  { value: "M", label: formatSexo("M") },
+  { value: "F", label: formatSexo("F") },
 ];
 
 const inputClass =
@@ -376,7 +384,7 @@ function getNestedId(value: unknown) {
 
 function formatGestacaoLabel(gestacao: Gestacao) {
   const doadora = gestacao.doadoraNome || (typeof gestacao.doadora === "object" ? gestacao.doadora?.nome : gestacao.doadora) || `Gestacao #${gestacao.id}`;
-  const resultado = RESULTADO_GESTACAO_LABEL[gestacao.resultado] ?? gestacao.resultado;
+  const resultado = formatResultadoGestacao(gestacao.resultado);
   return `${doadora} - ${resultado} - ${formatDate(gestacao.dataDiagnosticoInicial)}`;
 }
 

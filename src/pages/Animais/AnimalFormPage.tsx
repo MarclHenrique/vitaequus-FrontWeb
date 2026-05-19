@@ -7,6 +7,7 @@ import { listarPropriedades, type Propriedade } from "../../services/propriedade
 import { listarProprietarios, type Proprietario } from "../../services/proprietarios";
 import { listarRacas } from "../../services/racaService";
 import type { AnimalRequest, CategoriaAnimal, Cuidador, CuidadorPropriedade, Raca, SexoAnimal, StatusAnimal } from "../../types/api";
+import { formatCategoria, formatSexo, formatStatusAnimal } from "../../utils/formatters";
 
 interface AnimalFormState {
   identificacao: string;
@@ -236,12 +237,12 @@ export default function AnimalFormPage({ mode }: { mode: "create" | "edit" }) {
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-4">
             <Select label="Categoria" value={form.categoria} onChange={(value) => update("categoria", value)} required>
               <option value="">Selecione...</option>
-              {CATEGORIAS.map((item) => <option key={item} value={item}>{item}</option>)}
+              {CATEGORIAS.map((item) => <option key={item} value={item}>{formatCategoria(item)}</option>)}
             </Select>
             <Select label="Sexo" value={form.sexo} onChange={(value) => update("sexo", value)} required>
               <option value="">Selecione...</option>
-              <option value="M">M</option>
-              <option value="F">F</option>
+              <option value="M">{formatSexo("M")}</option>
+              <option value="F">{formatSexo("F")}</option>
             </Select>
             <Select label="Raca" value={form.racaId} onChange={(value) => update("racaId", value)} required>
               <option value="">Selecione...</option>
@@ -271,7 +272,7 @@ export default function AnimalFormPage({ mode }: { mode: "create" | "edit" }) {
         <Section title="Status e Biografia">
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-[220px_1fr]">
             <Select label="Status" value={form.status} onChange={(value) => update("status", value)} required>
-              {STATUS.map((item) => <option key={item} value={item}>{item}</option>)}
+              {STATUS.map((item) => <option key={item} value={item}>{formatStatusAnimal(item)}</option>)}
             </Select>
             <div className="space-y-1.5">
               <label htmlFor="biografia" className="block text-sm font-semibold text-neutral-700">Biografia</label>

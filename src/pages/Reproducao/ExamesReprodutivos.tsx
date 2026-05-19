@@ -6,28 +6,12 @@ import { listarAnimais } from "../../services/animalService";
 import PaginationControls from "../../components/Pagination/PaginationControls";
 import {
   listarExamesReprodutivosPaginado,
-  type CorpoLuteo,
-  type EdemaUterino,
   type ExameReprodutivo,
 } from "../../services/examesReprodutivos";
+import { listarInsumos, type Insumo } from "../../services/insumos";
 import { listarPropriedades, type Propriedade } from "../../services/propriedades";
 import type { Animal } from "../../types/api";
-
-const EDEMA_LABEL: Record<EdemaUterino, string> = {
-  AUSENTE: "Ausente",
-  GRAU_1: "Grau 1",
-  GRAU_2: "Grau 2",
-  GRAU_3: "Grau 3",
-  GRAU_4: "Grau 4",
-  GRAU_5: "Grau 5",
-};
-
-const CORPO_LUTEO_LABEL: Record<CorpoLuteo, string> = {
-  AUSENTE: "Ausente",
-  OVARIO_ESQUERDO: "Ovario esquerdo",
-  OVARIO_DIREITO: "Ovario direito",
-  AMBOS: "Ambos",
-};
+import { formatCorpoLuteo, formatEdemaUterino } from "../../utils/formatters";
 
 const inputClass =
   "rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20";
@@ -41,6 +25,7 @@ export default function ExamesReprodutivos() {
   const [dataFim, setDataFim] = useState("");
   const [animais, setAnimais] = useState<Animal[]>([]);
   const [propriedades, setPropriedades] = useState<Propriedade[]>([]);
+  const [insumos, setInsumos] = useState<Insumo[]>([]);
   const [errorMsg, setErrorMsg] = useState("");
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(8);
@@ -48,13 +33,15 @@ export default function ExamesReprodutivos() {
   useEffect(() => {
     async function carregarFiltros() {
       try {
-        const [animaisData, propriedadesData] = await Promise.all([
+        const [animaisData, propriedadesData, insumosData] = await Promise.all([
           listarAnimais(),
           listarPropriedades(),
+          listarInsumos(),
         ]);
 
         setAnimais(animaisData);
         setPropriedades(propriedadesData);
+        setInsumos(insumosData);
       } catch (error) {
         setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar os filtros.");
       }
@@ -80,16 +67,17 @@ export default function ExamesReprodutivos() {
 
   const exames = examesQuery.data?.content ?? [];
   const isLoading = examesQuery.isLoading;
+  const insumosById = useMemo(() => new Map(insumos.map((insumo) => [insumo.id, insumo.nomeComercial])), [insumos]);
 
   const examesFiltrados = useMemo(() => {
     const termo = busca.trim().toLowerCase();
     if (!termo) return exames;
 
     return exames.filter((exame) =>
-      [getAnimalNome(exame), getPropriedadeNome(exame), getInsumoNome(exame), exame.observacoes]
+      [getAnimalNome(exame), getPropriedadeNome(exame), getInsumoNome(exame, insumosById), exame.observacoes]
         .some((value) => (value ?? "").toLowerCase().includes(termo)),
     );
-  }, [exames, busca]);
+  }, [exames, busca, insumosById]);
 
   return (
     <div className="rounded-xl border border-neutral-200 bg-white shadow-sm">
@@ -156,9 +144,9 @@ export default function ExamesReprodutivos() {
                 <td className="px-6 py-4 font-semibold text-neutral-800">{getAnimalNome(exame)}</td>
                 <td className="px-6 py-4 text-neutral-600">{getPropriedadeNome(exame)}</td>
                 <td className="whitespace-nowrap px-6 py-4 text-neutral-600">{exame.diametroFolicular != null ? `${exame.diametroFolicular} mm` : "-"}</td>
-                <td className="px-6 py-4 text-neutral-600">{exame.edemaUterino ? EDEMA_LABEL[exame.edemaUterino] ?? exame.edemaUterino : "-"}</td>
-                <td className="px-6 py-4 text-neutral-600">{exame.corpoLuteo ? CORPO_LUTEO_LABEL[exame.corpoLuteo] ?? exame.corpoLuteo : "-"}</td>
-                <td className="px-6 py-4 text-neutral-600">{getInsumoNome(exame)}</td>
+                <td className="px-6 py-4 text-neutral-600">{formatEdemaUterino(exame.edemaUterino, "-")}</td>
+                <td className="px-6 py-4 text-neutral-600">{formatCorpoLuteo(exame.corpoLuteo, "-")}</td>
+                <td className="px-6 py-4 text-neutral-600">{getInsumoNome(exame, insumosById)}</td>
                 <td className="max-w-xs truncate px-6 py-4 text-neutral-600">{exame.observacoes || "-"}</td>
                 <td className="px-6 py-4">
                   <div className="flex items-center justify-end">
@@ -198,15 +186,18 @@ function getPropriedadeNome(exame: ExameReprodutivo) {
   if (exame.propriedadeNome) return exame.propriedadeNome;
   if (typeof exame.propriedade === "string") return exame.propriedade;
   if (typeof exame.propriedade === "object" && exame.propriedade?.nome) return exame.propriedade.nome;
-  return exame.propriedadeId ? `Propriedade #${exame.propriedadeId}` : "Nao informada";
+  return "Propriedade não informada";
 }
 
-function getInsumoNome(exame: ExameReprodutivo) {
+function getInsumoNome(exame: ExameReprodutivo, insumosById: Map<number, string>) {
+  if (exame.insumoNome) return exame.insumoNome;
   if (exame.insumoNomeComercial) return exame.insumoNomeComercial;
+  if (exame.nomeComercial) return exame.nomeComercial;
   if (typeof exame.insumo === "string") return exame.insumo;
   if (typeof exame.insumo === "object" && exame.insumo?.nomeComercial) return exame.insumo.nomeComercial;
   if (typeof exame.insumo === "object" && exame.insumo?.nome) return exame.insumo.nome;
-  return exame.insumoId ? `Insumo #${exame.insumoId}` : "-";
+  if (exame.insumoId && insumosById.has(exame.insumoId)) return insumosById.get(exame.insumoId)!;
+  return exame.insumoId ? "Insumo não informado" : "-";
 }
 
 function formatDateTime(value?: string) {

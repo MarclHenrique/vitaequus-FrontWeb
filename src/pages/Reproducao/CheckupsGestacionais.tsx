@@ -8,10 +8,10 @@ import {
   listarGestacoes,
   type CheckupGestacional,
   type Gestacao,
-  type ResultadoGestacao,
 } from "../../services/gestacoes";
+import { formatResultadoGestacao, humanizeEnum } from "../../utils/formatters";
 
-const RESULTADO_LABEL: Record<ResultadoGestacao, string> = {
+export const RESULTADO_LABEL: Record<string, string> = {
   PRENHE: "Prenhe",
   VAZIA: "Vazia",
   REABSORCAO: "Reabsorção",
@@ -202,7 +202,7 @@ function getVeterinarioNome(checkup: CheckupGestacional) {
 }
 
 function formatGestacaoLabel(gestacao: Gestacao) {
-  const resultado = RESULTADO_LABEL[gestacao.resultado] ?? gestacao.resultado;
+  const resultado = formatResultadoGestacao(gestacao.resultado);
   return `${getDoadoraNome(gestacao)} - ${resultado} - ${formatDate(gestacao.dataDiagnosticoInicial)}`;
 }
 
@@ -216,7 +216,7 @@ function ResultBadge({ value }: { value?: string }) {
       ? "bg-amber-100 text-amber-700"
       : "bg-neutral-200 text-neutral-600";
 
-  return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${className}`}>{value || "-"}</span>;
+  return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${className}`}>{value ? humanizeEnum(value) : "-"}</span>;
 }
 
 function formatDate(value?: string | null) {

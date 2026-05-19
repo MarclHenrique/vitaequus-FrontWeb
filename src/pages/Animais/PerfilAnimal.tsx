@@ -8,19 +8,15 @@ import {
   obterAnimal,
   registrarMovimentacaoAnimal,
 } from "../../services/animalService";
+import { listarRacas } from "../../services/racaService";
 import { listarPropriedades, type Propriedade } from "../../services/propriedades";
-import type { Animal, MovimentacaoAnimal, TimelineEvento } from "../../types/api";
+import type { Animal, MovimentacaoAnimal, Raca, TimelineEvento } from "../../types/api";
+import { formatCategoria, formatSexo, formatStatusAnimal } from "../../utils/formatters";
 
 const STATUS_BADGE = {
   ATIVO: "bg-brand-green/20 text-green-800",
   VENDIDO: "bg-blue-100 text-blue-700",
   OBITO: "bg-neutral-200 text-neutral-600",
-};
-
-const STATUS_LABEL = {
-  ATIVO: "Ativo",
-  VENDIDO: "Vendido",
-  OBITO: "Obito",
 };
 
 export default function PerfilAnimal() {
@@ -30,6 +26,7 @@ export default function PerfilAnimal() {
   const [movimentacoes, setMovimentacoes] = useState<MovimentacaoAnimal[]>([]);
   const [timeline, setTimeline] = useState<TimelineEvento[]>([]);
   const [propriedades, setPropriedades] = useState<Propriedade[]>([]);
+  const [racas, setRacas] = useState<Raca[]>([]);
   const [fotoPreview, setFotoPreview] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -50,11 +47,12 @@ export default function PerfilAnimal() {
       setErrorMsg("");
 
       try {
-        const [animalData, movimentacoesData, timelineData, propriedadesData] = await Promise.all([
+        const [animalData, movimentacoesData, timelineData, propriedadesData, racasData] = await Promise.all([
           obterAnimal(id!),
           listarMovimentacoesAnimal(id!),
           listarTimelineAnimal(id!),
           listarPropriedades(),
+          listarRacas(),
         ]);
 
         if (!isMounted) return;
@@ -62,6 +60,7 @@ export default function PerfilAnimal() {
         setMovimentacoes(sortMovimentacoes(movimentacoesData));
         setTimeline(sortTimeline(timelineData));
         setPropriedades(propriedadesData);
+        setRacas(racasData);
         setFotoPreview(animalData.fotoUrl ?? null);
       } catch (error) {
         if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar o perfil do animal.");
@@ -77,17 +76,20 @@ export default function PerfilAnimal() {
     };
   }, [id]);
 
+  const racasById = useMemo(() => new Map(racas.map((raca) => [raca.id, raca.nome])), [racas]);
+  const propriedadesById = useMemo(() => new Map(propriedades.map((propriedade) => [propriedade.id, propriedade.nome])), [propriedades]);
+
   const timelineCompleta = useMemo(() => {
     const eventosMovimentacao: TimelineEvento[] = movimentacoes.map((movimentacao) => ({
       id: movimentacao.id,
       tipo: "movimentacao",
       titulo: "Movimentacao",
       data: movimentacao.dataMovimentacao,
-      descricao: `${getPropriedadeNome(movimentacao)} - ${movimentacao.motivo}`,
+      descricao: `${getPropriedadeNome(movimentacao, propriedadesById)} - ${movimentacao.motivo}`,
     }));
 
     return sortTimeline([...timeline, ...eventosMovimentacao]);
-  }, [movimentacoes, timeline]);
+  }, [movimentacoes, propriedadesById, timeline]);
 
   const handleFotoChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -166,14 +168,14 @@ export default function PerfilAnimal() {
                 <input type="file" accept="image/*" onChange={handleFotoChange} disabled={isSaving} className="absolute inset-0 opacity-0" />
               </label>
               <h1 className="text-xl font-bold text-brand-blue">{animal.nome}</h1>
-              <span className={`inline-flex items-center rounded-full px-3 py-0.5 text-xs font-semibold ${STATUS_BADGE[animal.status]}`}>{STATUS_LABEL[animal.status]}</span>
+              <span className={`inline-flex items-center rounded-full px-3 py-0.5 text-xs font-semibold ${STATUS_BADGE[animal.status]}`}>{formatStatusAnimal(animal.status)}</span>
             </div>
 
             <ul className="divide-y divide-neutral-100 px-6">
               <DetailRow icon={<Tag className="h-4 w-4" />} label="Identificacao" value={animal.identificacao} />
-              <DetailRow icon={<Users className="h-4 w-4" />} label="Categoria / Sexo" value={`${animal.categoria} / ${animal.sexo}`} />
-              <DetailRow icon={<Palette className="h-4 w-4" />} label="Raca / Pelagem" value={`${getRacaNome(animal)} / ${animal.pelagem || "-"}`} />
-              <DetailRow icon={<MapPin className="h-4 w-4" />} label="Propriedade" value={getAnimalPropriedadeNome(animal)} />
+              <DetailRow icon={<Users className="h-4 w-4" />} label="Categoria / Sexo" value={`${formatCategoria(animal.categoria)} / ${formatSexo(animal.sexo)}`} />
+              <DetailRow icon={<Palette className="h-4 w-4" />} label="Raca / Pelagem" value={`${getRacaNome(animal, racasById)} / ${animal.pelagem || "-"}`} />
+              <DetailRow icon={<MapPin className="h-4 w-4" />} label="Propriedade" value={getAnimalPropriedadeNome(animal, propriedadesById)} />
             </ul>
 
             <div className="p-6">
@@ -221,7 +223,7 @@ export default function PerfilAnimal() {
             <div className="mt-4 divide-y divide-neutral-100">
               {movimentacoes.map((movimentacao) => (
                 <div key={movimentacao.id} className="py-3">
-                  <p className="text-sm font-semibold text-neutral-800">{getPropriedadeNome(movimentacao)}</p>
+                  <p className="text-sm font-semibold text-neutral-800">{getPropriedadeNome(movimentacao, propriedadesById)}</p>
                   <p className="text-xs text-neutral-400">{formatDate(movimentacao.dataMovimentacao)}</p>
                   <p className="mt-1 text-sm text-neutral-600">{movimentacao.motivo}</p>
                 </div>
@@ -293,20 +295,25 @@ function getInitials(nome: string) {
   return nome.split(" ").filter(Boolean).map((part) => part[0]).join("").slice(0, 2).toUpperCase() || "EQ";
 }
 
-function getRacaNome(animal: Animal) {
+function getRacaNome(animal: Animal, racasById: Map<number, string>) {
+  if (animal.racaNome) return animal.racaNome;
   if (typeof animal.raca === "string") return animal.raca;
   if (animal.raca?.nome) return animal.raca.nome;
-  return animal.racaId ? `Raca #${animal.racaId}` : "-";
+  if (animal.racaId && racasById.has(animal.racaId)) return racasById.get(animal.racaId)!;
+  return "Raça não informada";
 }
 
-function getAnimalPropriedadeNome(animal: Animal) {
+function getAnimalPropriedadeNome(animal: Animal, propriedadesById: Map<number, string>) {
+  if (animal.propriedadeNome) return animal.propriedadeNome;
   if (typeof animal.propriedade === "string") return animal.propriedade;
   if (animal.propriedade?.nome) return animal.propriedade.nome;
-  return animal.propriedadeId ? `Propriedade #${animal.propriedadeId}` : "-";
+  if (animal.propriedadeId && propriedadesById.has(animal.propriedadeId)) return propriedadesById.get(animal.propriedadeId)!;
+  return "Propriedade não informada";
 }
 
-function getPropriedadeNome(movimentacao: MovimentacaoAnimal) {
+function getPropriedadeNome(movimentacao: MovimentacaoAnimal, propriedadesById: Map<number, string>) {
   if (typeof movimentacao.propriedade === "string") return movimentacao.propriedade;
   if (movimentacao.propriedade?.nome) return movimentacao.propriedade.nome;
-  return `Propriedade #${movimentacao.propriedadeId}`;
+  if (propriedadesById.has(movimentacao.propriedadeId)) return propriedadesById.get(movimentacao.propriedadeId)!;
+  return "Propriedade não informada";
 }

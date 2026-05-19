@@ -13,6 +13,7 @@ import {
 import { listarInsumos, type Insumo } from "../../services/insumos";
 import { listarPropriedades, type Propriedade } from "../../services/propriedades";
 import type { Animal } from "../../types/api";
+import { formatCorpoLuteo, formatEdemaUterino } from "../../utils/formatters";
 
 interface ExameForm {
   animalId: string;
@@ -37,19 +38,19 @@ const INITIAL_FORM: ExameForm = {
 };
 
 const EDEMA_OPTIONS: { value: EdemaUterino; label: string }[] = [
-  { value: "AUSENTE", label: "Ausente" },
-  { value: "GRAU_1", label: "Grau 1" },
-  { value: "GRAU_2", label: "Grau 2" },
-  { value: "GRAU_3", label: "Grau 3" },
-  { value: "GRAU_4", label: "Grau 4" },
-  { value: "GRAU_5", label: "Grau 5" },
+  { value: "AUSENTE", label: formatEdemaUterino("AUSENTE") },
+  { value: "GRAU_1", label: formatEdemaUterino("GRAU_1") },
+  { value: "GRAU_2", label: formatEdemaUterino("GRAU_2") },
+  { value: "GRAU_3", label: formatEdemaUterino("GRAU_3") },
+  { value: "GRAU_4", label: formatEdemaUterino("GRAU_4") },
+  { value: "GRAU_5", label: formatEdemaUterino("GRAU_5") },
 ];
 
 const CORPO_LUTEO_OPTIONS: { value: CorpoLuteo; label: string }[] = [
-  { value: "AUSENTE", label: "Ausente" },
-  { value: "OVARIO_ESQUERDO", label: "Ovario esquerdo" },
-  { value: "OVARIO_DIREITO", label: "Ovario direito" },
-  { value: "AMBOS", label: "Ambos" },
+  { value: "AUSENTE", label: formatCorpoLuteo("AUSENTE") },
+  { value: "OVARIO_ESQUERDO", label: formatCorpoLuteo("OVARIO_ESQUERDO") },
+  { value: "OVARIO_DIREITO", label: formatCorpoLuteo("OVARIO_DIREITO") },
+  { value: "AMBOS", label: formatCorpoLuteo("AMBOS") },
 ];
 
 const inputClass =

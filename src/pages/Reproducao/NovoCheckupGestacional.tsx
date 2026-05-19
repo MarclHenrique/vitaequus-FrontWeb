@@ -13,6 +13,7 @@ import {
   type Gestacao,
   type ResultadoGestacao,
 } from "../../services/gestacoes";
+import { formatResultadoGestacao } from "../../utils/formatters";
 
 interface CheckupForm {
   gestacaoId: string;
@@ -28,7 +29,7 @@ const INITIAL_FORM: CheckupForm = {
   observacoes: "",
 };
 
-const RESULTADO_LABEL: Record<ResultadoGestacao, string> = {
+export const RESULTADO_LABEL: Record<ResultadoGestacao, string> = {
   PRENHE: "Prenhe",
   VAZIA: "Vazia",
   REABSORCAO: "Reabsorção",
@@ -240,7 +241,7 @@ function toDatetimeLocal(value?: string) {
 
 function formatGestacaoLabel(gestacao: Gestacao) {
   const doadora = gestacao.doadoraNome || (typeof gestacao.doadora === "object" ? gestacao.doadora?.nome : gestacao.doadora) || `Gestacao #${gestacao.id}`;
-  const resultado = RESULTADO_LABEL[gestacao.resultado] ?? gestacao.resultado;
+  const resultado = formatResultadoGestacao(gestacao.resultado);
   return `${doadora} - ${resultado} - ${formatDate(gestacao.dataDiagnosticoInicial)}`;
 }
 

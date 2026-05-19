@@ -7,18 +7,7 @@ import { listarCoberturas, type Cobertura } from "../../services/coberturas";
 import PaginationControls from "../../components/Pagination/PaginationControls";
 import { listarGestacoesPaginado, type Gestacao, type ResultadoGestacao, type StatusGestacao } from "../../services/gestacoes";
 import type { Animal } from "../../types/api";
-
-const RESULTADO_LABEL: Record<ResultadoGestacao, string> = {
-  PRENHE: "Prenhe",
-  VAZIA: "Vazia",
-  REABSORCAO: "Reabsorção",
-  ABORTO: "Aborto",
-};
-
-const STATUS_LABEL: Record<StatusGestacao, string> = {
-  EM_ANDAMENTO: "Em andamento",
-  FINALIZADA: "Finalizada",
-};
+import { RESULTADO_GESTACAO_LABELS, STATUS_GESTACAO_LABELS, formatResultadoGestacao, formatStatusGestacao } from "../../utils/formatters";
 
 const inputClass =
   "rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20";
@@ -117,12 +106,12 @@ export default function Gestacoes() {
 
         <select value={resultado} onChange={(event) => { setResultado(event.target.value); setPage(0); }} className={inputClass}>
           <option value="">Todos os resultados</option>
-          {Object.entries(RESULTADO_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          {Object.entries(RESULTADO_GESTACAO_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
 
         <select value={status} onChange={(event) => { setStatus(event.target.value); setPage(0); }} className={inputClass}>
           <option value="">Todos os status</option>
-          {Object.entries(STATUS_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          {Object.entries(STATUS_GESTACAO_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
 
         <input type="date" value={dataInicio} onChange={(event) => { setDataInicio(event.target.value); setPage(0); }} title="Data inicial" className={inputClass} />
@@ -160,8 +149,8 @@ export default function Gestacoes() {
                 <td className="px-6 py-4 text-neutral-600">{getPropriedadeNome(gestacao)}</td>
                 <td className="px-6 py-4 text-neutral-600">{getVeterinarioNome(gestacao)}</td>
                 <td className="whitespace-nowrap px-6 py-4 text-neutral-500">{formatDate(gestacao.dataDiagnosticoInicial)}</td>
-                <td className="px-6 py-4 text-neutral-600">{RESULTADO_LABEL[gestacao.resultado] ?? gestacao.resultado}</td>
-                <td className="px-6 py-4 text-neutral-600">{STATUS_LABEL[gestacao.status] ?? gestacao.status}</td>
+                <td className="px-6 py-4 text-neutral-600">{formatResultadoGestacao(gestacao.resultado)}</td>
+                <td className="px-6 py-4 text-neutral-600">{formatStatusGestacao(gestacao.status)}</td>
                 <td className="whitespace-nowrap px-6 py-4 text-neutral-500">{formatDate(gestacao.dataPrevisaoParto)}</td>
                 <td className="max-w-xs truncate px-6 py-4 text-neutral-600">{gestacao.observacoes || "-"}</td>
                 <td className="px-6 py-4">

@@ -12,25 +12,32 @@ import {
   type SexoPotro,
   type TipoParto,
 } from "../../services/partos";
+import {
+  formatCondicaoNeonato,
+  formatResultadoParto,
+  formatResultadoPotro,
+  formatSexo,
+  formatTipoParto,
+} from "../../utils/formatters";
 
-const TIPO_PARTO_LABEL: Record<TipoParto, string> = {
+export const TIPO_PARTO_LABEL: Record<TipoParto, string> = {
   NORMAL: "Normal",
   DISTOCICO: "Distocico",
   CESARIANA: "Cesariana",
 };
 
-const RESULTADO_PARTO_LABEL: Record<ResultadoParto, string> = {
+export const RESULTADO_PARTO_LABEL: Record<ResultadoParto, string> = {
   VIVO: "Vivo",
   MORTO: "Morto",
 };
 
-const RESULTADO_POTRO_LABEL: Record<ResultadoPotro, string> = {
+export const RESULTADO_POTRO_LABEL: Record<ResultadoPotro, string> = {
   VIVO: "Vivo",
   MORTO: "Morto",
   NATIMORTO: "Natimorto",
 };
 
-const CONDICAO_NEONATO_LABEL: Record<CondicaoNeonato, string> = {
+export const CONDICAO_NEONATO_LABEL: Record<CondicaoNeonato, string> = {
   NORMAL: "Normal",
   PREMATURO: "Prematuro",
   FRACO: "Fraco",
@@ -38,7 +45,7 @@ const CONDICAO_NEONATO_LABEL: Record<CondicaoNeonato, string> = {
   INTERNADO: "Internado",
 };
 
-const SEXO_LABEL: Record<SexoPotro, string> = {
+export const SEXO_LABEL: Record<SexoPotro, string> = {
   M: "Macho",
   F: "Femea",
 };
@@ -113,8 +120,8 @@ export default function DetalhesParto() {
         <div className="grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-4">
           <Info label="Propriedade" value={getPropriedadeNome(parto)} />
           <Info label="Veterinario" value={getVeterinarioNome(parto)} />
-          <Info label="Tipo" value={TIPO_PARTO_LABEL[parto.tipoParto] ?? parto.tipoParto} />
-          <Info label="Resultado" value={RESULTADO_PARTO_LABEL[parto.resultadoParto] ?? parto.resultadoParto} />
+          <Info label="Tipo" value={formatTipoParto(parto.tipoParto)} />
+          <Info label="Resultado" value={formatResultadoParto(parto.resultadoParto)} />
           <div className="sm:col-span-2">
             <Info label="Intercorrencias" value={parto.intercorrencias || "-"} />
           </div>
@@ -150,11 +157,11 @@ export default function DetalhesParto() {
                 <tr key={potro.id ?? `${potro.identificacao}-${index}`} className="transition-colors hover:bg-neutral-50">
                   <td className="px-6 py-4 font-semibold text-neutral-800">{potro.nome || "-"}</td>
                   <td className="px-6 py-4 text-neutral-600">{potro.identificacao || "-"}</td>
-                  <td className="px-6 py-4 text-neutral-600">{potro.sexo ? SEXO_LABEL[potro.sexo] ?? potro.sexo : "-"}</td>
+                  <td className="px-6 py-4 text-neutral-600">{formatSexo(potro.sexo, "-")}</td>
                   <td className="px-6 py-4 text-neutral-600">{potro.pelagemInicial || "-"}</td>
                   <td className="px-6 py-4 text-neutral-600">{potro.pesoNascimento ?? "-"}</td>
-                  <td className="px-6 py-4 text-neutral-600">{potro.resultado ? RESULTADO_POTRO_LABEL[potro.resultado] ?? potro.resultado : "-"}</td>
-                  <td className="px-6 py-4 text-neutral-600">{potro.condicaoNeonato ? CONDICAO_NEONATO_LABEL[potro.condicaoNeonato] ?? potro.condicaoNeonato : "-"}</td>
+                  <td className="px-6 py-4 text-neutral-600">{formatResultadoPotro(potro.resultado, "-")}</td>
+                  <td className="px-6 py-4 text-neutral-600">{formatCondicaoNeonato(potro.condicaoNeonato, "-")}</td>
                   <td className="px-6 py-4 text-neutral-600">{potro.animalIdCriado ?? "-"}</td>
                   <td className="max-w-xs truncate px-6 py-4 text-neutral-600">{potro.observacoes || "-"}</td>
                 </tr>
@@ -198,7 +205,7 @@ function getPropriedadeNome(parto: Parto) {
   if (parto.propriedadeNome) return parto.propriedadeNome;
   if (typeof parto.propriedade === "string") return parto.propriedade;
   if (typeof parto.propriedade === "object" && parto.propriedade?.nome) return parto.propriedade.nome;
-  return parto.propriedadeId ? `Propriedade #${parto.propriedadeId}` : "Nao informada";
+  return "Propriedade não informada";
 }
 
 function getVeterinarioNome(parto: Parto) {

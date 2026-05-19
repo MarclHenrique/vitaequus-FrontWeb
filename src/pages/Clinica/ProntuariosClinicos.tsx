@@ -6,13 +6,7 @@ import { listarAnimais } from "../../services/animalService";
 import PaginationControls from "../../components/Pagination/PaginationControls";
 import { listarAtendimentosPaginado, type Atendimento, type TipoAtendimento } from "../../services/atendimentos";
 import type { Animal } from "../../types/api";
-
-const TIPO_LABEL: Record<TipoAtendimento, string> = {
-  CLINICO_GERAL: "Clinico geral",
-  VACINACAO: "Vacinacao",
-  VERMIFUGACAO: "Vermifugacao",
-  EXAME_LABORATORIO: "Exame laboratorio",
-};
+import { TIPO_ATENDIMENTO_LABELS, formatTipoAtendimento } from "../../utils/formatters";
 
 const AVATAR_COLORS = ["bg-brand-blue", "bg-amber-500", "bg-rose-500", "bg-indigo-500", "bg-emerald-600"];
 
@@ -103,7 +97,7 @@ export default function ProntuariosClinicos() {
 
         <select value={tipo} onChange={(event) => { setTipo(event.target.value); setPage(0); }} className={inputClass}>
           <option value="">Todos os tipos</option>
-          {Object.entries(TIPO_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          {Object.entries(TIPO_ATENDIMENTO_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
 
         <input type="date" value={dataInicio} onChange={(event) => { setDataInicio(event.target.value); setPage(0); }} title="Data inicial" className={inputClass} />
@@ -144,7 +138,7 @@ export default function ProntuariosClinicos() {
                 </td>
                 <td className="px-6 py-4 text-neutral-600">{getPropriedadeNome(atendimento)}</td>
                 <td className="px-6 py-4 text-neutral-700">{getVeterinarioNome(atendimento)}</td>
-                <td className="px-6 py-4 text-neutral-600">{TIPO_LABEL[atendimento.tipoAtendimento] ?? atendimento.tipoAtendimento}</td>
+                <td className="px-6 py-4 text-neutral-600">{formatTipoAtendimento(atendimento.tipoAtendimento)}</td>
                 <td className="max-w-xs truncate px-6 py-4 text-neutral-600">{atendimento.diagnosticoPresuntivo || "Nao informado"}</td>
                 <td className="px-6 py-4">
                   <div className="flex items-center justify-end">
@@ -184,7 +178,7 @@ function getPropriedadeNome(atendimento: Atendimento) {
   if (atendimento.propriedadeNome) return atendimento.propriedadeNome;
   if (typeof atendimento.propriedade === "string") return atendimento.propriedade;
   if (typeof atendimento.propriedade === "object" && atendimento.propriedade?.nome) return atendimento.propriedade.nome;
-  return atendimento.propriedadeId ? `Propriedade #${atendimento.propriedadeId}` : "Nao informada";
+  return "Propriedade não informada";
 }
 
 function getVeterinarioNome(atendimento: Atendimento) {

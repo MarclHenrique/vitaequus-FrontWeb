@@ -12,6 +12,7 @@ import {
 } from "../../services/coberturas";
 import { listarPropriedades, type Propriedade } from "../../services/propriedades";
 import type { Animal } from "../../types/api";
+import { formatTipoProcedimento, formatTipoSemen } from "../../utils/formatters";
 
 interface CoberturaForm {
   doadoraAnimalId: string;
@@ -34,16 +35,16 @@ const INITIAL_FORM: CoberturaForm = {
 };
 
 const TIPO_PROCEDIMENTO_OPTIONS: { value: TipoProcedimentoCobertura; label: string }[] = [
-  { value: "MONTA_NATURAL", label: "Monta Natural" },
-  { value: "IA", label: "Inseminacao Artificial" },
-  { value: "TE", label: "Transferencia de Embriao" },
-  { value: "ICSI", label: "ICSI" },
+  { value: "MONTA_NATURAL", label: formatTipoProcedimento("MONTA_NATURAL") },
+  { value: "IA", label: formatTipoProcedimento("IA") },
+  { value: "TE", label: formatTipoProcedimento("TE") },
+  { value: "ICSI", label: formatTipoProcedimento("ICSI") },
 ];
 
 const TIPO_SEMEN_OPTIONS: { value: TipoSemen; label: string }[] = [
-  { value: "FRESCO", label: "Fresco" },
-  { value: "RESFRIADO", label: "Resfriado" },
-  { value: "CONGELADO", label: "Congelado" },
+  { value: "FRESCO", label: formatTipoSemen("FRESCO") },
+  { value: "RESFRIADO", label: formatTipoSemen("RESFRIADO") },
+  { value: "CONGELADO", label: formatTipoSemen("CONGELADO") },
 ];
 
 const inputClass =

@@ -23,25 +23,33 @@ import {
   type TipoParto,
 } from "../../services/partos";
 import { listarPropriedades, type Propriedade } from "../../services/propriedades";
+import {
+  formatCondicaoNeonato,
+  formatResultadoGestacao,
+  formatResultadoParto,
+  formatResultadoPotro,
+  formatSexo,
+  formatTipoParto,
+} from "../../utils/formatters";
 
-const TIPO_PARTO_LABEL: Record<TipoParto, string> = {
+export const TIPO_PARTO_LABEL: Record<TipoParto, string> = {
   NORMAL: "Normal",
   DISTOCICO: "Distocico",
   CESARIANA: "Cesariana",
 };
 
-const RESULTADO_PARTO_LABEL: Record<ResultadoParto, string> = {
+export const RESULTADO_PARTO_LABEL: Record<ResultadoParto, string> = {
   VIVO: "Vivo",
   MORTO: "Morto",
 };
 
-const RESULTADO_POTRO_LABEL: Record<ResultadoPotro, string> = {
+export const RESULTADO_POTRO_LABEL: Record<ResultadoPotro, string> = {
   VIVO: "Vivo",
   MORTO: "Morto",
   NATIMORTO: "Natimorto",
 };
 
-const CONDICAO_NEONATO_LABEL: Record<CondicaoNeonato, string> = {
+export const CONDICAO_NEONATO_LABEL: Record<CondicaoNeonato, string> = {
   NORMAL: "Normal",
   PREMATURO: "Prematuro",
   FRACO: "Fraco",
@@ -49,12 +57,12 @@ const CONDICAO_NEONATO_LABEL: Record<CondicaoNeonato, string> = {
   INTERNADO: "Internado",
 };
 
-const SEXO_LABEL: Record<SexoPotro, string> = {
+export const SEXO_LABEL: Record<SexoPotro, string> = {
   M: "Macho",
   F: "Femea",
 };
 
-const RESULTADO_GESTACAO_LABEL: Record<ResultadoGestacao, string> = {
+export const RESULTADO_GESTACAO_LABEL: Record<ResultadoGestacao, string> = {
   PRENHE: "Prenhe",
   VAZIA: "Vazia",
   REABSORCAO: "Reabsorção",
@@ -321,10 +329,10 @@ export default function Partos() {
                   <td className="px-6 py-4 font-semibold text-neutral-800">{getDoadoraNome(parto)}</td>
                   <td className="px-6 py-4 text-neutral-600">{getPropriedadeNome(parto)}</td>
                   <td className="whitespace-nowrap px-6 py-4 text-neutral-500">{formatDateTime(parto.dataHora)}</td>
-                  <td className="px-6 py-4 text-neutral-600">{TIPO_PARTO_LABEL[parto.tipoParto] ?? parto.tipoParto}</td>
+                  <td className="px-6 py-4 text-neutral-600">{formatTipoParto(parto.tipoParto)}</td>
                   <td className="px-6 py-4 text-neutral-600">
                     <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${parto.resultadoParto === "VIVO" ? "bg-green-100 text-green-700" : "bg-neutral-200 text-neutral-600"}`}>
-                      {RESULTADO_PARTO_LABEL[parto.resultadoParto] ?? parto.resultadoParto}
+                      {formatResultadoParto(parto.resultadoParto)}
                     </span>
                   </td>
                   <td className="px-6 py-4 font-semibold text-neutral-700">{getQuantidadePotros(parto)}</td>
@@ -431,7 +439,7 @@ function PartoFormModal({ parto, gestacoes, propriedades, isSaving, onClose, onS
           <Field label="Tipo de Parto" error={form.formState.errors.tipoParto?.message}>
             <select {...form.register("tipoParto")} className={inputClass}>
               <option value="NORMAL">Normal</option>
-              <option value="DISTOCICO">Distocico</option>
+              <option value="DISTOCICO">{formatTipoParto("DISTOCICO")}</option>
               <option value="CESARIANA">Cesariana</option>
             </select>
           </Field>
@@ -489,7 +497,7 @@ function PotroFormModal({ potro, isSaving, onClose, onSubmit }: { potro: Potro |
             <select {...form.register("sexo")} className={inputClass}>
               <option value="">Selecione...</option>
               <option value="M">Macho</option>
-              <option value="F">Femea</option>
+              <option value="F">{formatSexo("F")}</option>
             </select>
           </Field>
 
@@ -514,7 +522,7 @@ function PotroFormModal({ potro, isSaving, onClose, onSubmit }: { potro: Potro |
               <option value="NORMAL">Normal</option>
               <option value="PREMATURO">Prematuro</option>
               <option value="FRACO">Fraco</option>
-              <option value="NECESSITA_OBSERVACAO">Necessita observacao</option>
+              <option value="NECESSITA_OBSERVACAO">{formatCondicaoNeonato("NECESSITA_OBSERVACAO")}</option>
               <option value="INTERNADO">Internado</option>
             </select>
           </Field>
@@ -543,8 +551,8 @@ function DetalhesPartoModal({ parto, potros, isLoading, errorMsg, onClose, onAdd
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Info label="Propriedade" value={getPropriedadeNome(parto)} />
           <Info label="Data/Hora" value={formatDateTime(parto.dataHora)} />
-          <Info label="Tipo" value={TIPO_PARTO_LABEL[parto.tipoParto] ?? parto.tipoParto} />
-          <Info label="Resultado" value={RESULTADO_PARTO_LABEL[parto.resultadoParto] ?? parto.resultadoParto} />
+          <Info label="Tipo" value={formatTipoParto(parto.tipoParto)} />
+          <Info label="Resultado" value={formatResultadoParto(parto.resultadoParto)} />
           <div className="sm:col-span-2">
             <Info label="Intercorrencias" value={parto.intercorrencias || "-"} />
           </div>
@@ -586,9 +594,9 @@ function DetalhesPartoModal({ parto, potros, isLoading, errorMsg, onClose, onAdd
                   <tr key={potro.id ?? `${potro.identificacao}-${index}`} className="transition-colors hover:bg-neutral-50">
                     <td className="px-4 py-3 font-semibold text-neutral-800">{potro.nome || "-"}</td>
                     <td className="px-4 py-3 text-neutral-600">{potro.identificacao || "-"}</td>
-                    <td className="px-4 py-3 text-neutral-600">{potro.sexo ? SEXO_LABEL[potro.sexo] ?? potro.sexo : "-"}</td>
-                    <td className="px-4 py-3 text-neutral-600">{potro.resultado ? RESULTADO_POTRO_LABEL[potro.resultado] ?? potro.resultado : "-"}</td>
-                    <td className="px-4 py-3 text-neutral-600">{potro.condicaoNeonato ? CONDICAO_NEONATO_LABEL[potro.condicaoNeonato] ?? potro.condicaoNeonato : "-"}</td>
+                    <td className="px-4 py-3 text-neutral-600">{formatSexo(potro.sexo, "-")}</td>
+                    <td className="px-4 py-3 text-neutral-600">{formatResultadoPotro(potro.resultado, "-")}</td>
+                    <td className="px-4 py-3 text-neutral-600">{formatCondicaoNeonato(potro.condicaoNeonato, "-")}</td>
                     <td className="px-4 py-3 text-neutral-600">{potro.animalIdCriado ?? "-"}</td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end">
@@ -678,7 +686,7 @@ function getPropriedadeNome(parto: Parto) {
   if (parto.propriedadeNome) return parto.propriedadeNome;
   if (typeof parto.propriedade === "string") return parto.propriedade;
   if (typeof parto.propriedade === "object" && parto.propriedade?.nome) return parto.propriedade.nome;
-  return parto.propriedadeId ? `Propriedade #${parto.propriedadeId}` : "Nao informada";
+  return "Propriedade não informada";
 }
 
 function getQuantidadePotros(parto: Parto) {
@@ -706,7 +714,7 @@ function toDatetimeLocal(value?: string) {
 
 function formatGestacaoLabel(gestacao: Gestacao) {
   const doadora = gestacao.doadoraNome || (typeof gestacao.doadora === "object" ? gestacao.doadora?.nome : gestacao.doadora) || `Gestacao #${gestacao.id}`;
-  const resultado = RESULTADO_GESTACAO_LABEL[gestacao.resultado] ?? gestacao.resultado;
+  const resultado = formatResultadoGestacao(gestacao.resultado);
   return `${doadora} - ${resultado} - ${formatDate(gestacao.dataDiagnosticoInicial)}`;
 }
 

@@ -11,6 +11,7 @@ import {
   type ResultadoGestacao,
 } from "../../services/gestacoes";
 import type { Animal } from "../../types/api";
+import { formatResultadoGestacao } from "../../utils/formatters";
 
 interface DiagnosticoForm {
   doadoraId: string;
@@ -31,10 +32,10 @@ const INITIAL_FORM: DiagnosticoForm = {
 };
 
 const RESULTADO_OPTIONS: { value: ResultadoGestacao; label: string }[] = [
-  { value: "PRENHE", label: "Prenhe" },
-  { value: "VAZIA", label: "Vazia" },
-  { value: "REABSORCAO", label: "Reabsorção" },
-  { value: "ABORTO", label: "Aborto" },
+  { value: "PRENHE", label: formatResultadoGestacao("PRENHE") },
+  { value: "VAZIA", label: formatResultadoGestacao("VAZIA") },
+  { value: "REABSORCAO", label: formatResultadoGestacao("REABSORCAO") },
+  { value: "ABORTO", label: formatResultadoGestacao("ABORTO") },
 ];
 
 const inputClass =
