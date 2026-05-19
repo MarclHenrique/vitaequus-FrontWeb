@@ -170,7 +170,7 @@ function getDoadoraNome(gestacao: Gestacao) {
   if (gestacao.doadoraNome) return gestacao.doadoraNome;
   if (typeof gestacao.doadora === "string") return gestacao.doadora;
   if (typeof gestacao.doadora === "object" && gestacao.doadora?.nome) return gestacao.doadora.nome;
-  return gestacao.doadoraId ? `Animal #${gestacao.doadoraId}` : "Nao informada";
+  return gestacao.doadoraAnimalId ? `Animal #${gestacao.doadoraAnimalId}` : "Nao informada";
 }
 
 function getPropriedadeNome(gestacao: Gestacao) {

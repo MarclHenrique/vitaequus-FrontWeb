@@ -9,7 +9,6 @@ export type ResultadoGestacao = "PRENHE" | "VAZIA" | "REABSORCAO" | "ABORTO";
 export type StatusGestacao = "EM_ANDAMENTO" | "FINALIZADA";
 
 export interface GestacaoPayload {
-  doadoraId: number;
   coberturaId: number;
   dataDiagnosticoInicial: string;
   resultado: ResultadoGestacao;
@@ -35,6 +34,8 @@ export interface CheckupGestacionalUpdatePayload {
 
 export interface Gestacao extends GestacaoPayload {
   id: number;
+  doadoraId?: number;
+  doadoraAnimalId?: number;
   status: StatusGestacao;
   doadoraNome?: string;
   propriedadeNome?: string;

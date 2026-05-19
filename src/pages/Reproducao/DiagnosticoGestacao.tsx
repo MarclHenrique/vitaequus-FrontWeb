@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Save } from "lucide-react";
 import { getLoggedUser } from "../../lib/auth";
-import { listarAnimais } from "../../services/animalService";
 import { listarCoberturas, type Cobertura } from "../../services/coberturas";
 import {
   atualizarResultadoGestacao,
@@ -10,11 +9,9 @@ import {
   criarGestacao,
   type ResultadoGestacao,
 } from "../../services/gestacoes";
-import type { Animal } from "../../types/api";
 import { formatResultadoGestacao } from "../../utils/formatters";
 
 interface DiagnosticoForm {
-  doadoraId: string;
   coberturaId: string;
   dataDiagnosticoInicial: string;
   resultado: "" | ResultadoGestacao;
@@ -23,7 +20,6 @@ interface DiagnosticoForm {
 }
 
 const INITIAL_FORM: DiagnosticoForm = {
-  doadoraId: "",
   coberturaId: "",
   dataDiagnosticoInicial: "",
   resultado: "",
@@ -47,7 +43,6 @@ export default function DiagnosticoGestacao() {
   const isUpdatingResult = Boolean(id);
   const usuarioLogado = getLoggedUser();
   const [form, setForm] = useState<DiagnosticoForm>(INITIAL_FORM);
-  const [animais, setAnimais] = useState<Animal[]>([]);
   const [coberturas, setCoberturas] = useState<Cobertura[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -62,19 +57,16 @@ export default function DiagnosticoGestacao() {
       setErrorMsg("");
 
       try {
-        const [animaisData, coberturasData, gestacaoData] = await Promise.all([
-          listarAnimais(),
+        const [coberturasData, gestacaoData] = await Promise.all([
           listarCoberturas(),
           id ? buscarGestacao(id) : Promise.resolve(null),
         ]);
 
         if (!isMounted) return;
-        setAnimais(animaisData);
         setCoberturas(coberturasData);
 
         if (gestacaoData) {
           setForm({
-            doadoraId: String(gestacaoData.doadoraId ?? getNestedId(gestacaoData.doadora) ?? ""),
             coberturaId: String(gestacaoData.coberturaId ?? getNestedId(gestacaoData.cobertura) ?? ""),
             dataDiagnosticoInicial: gestacaoData.dataDiagnosticoInicial ?? "",
             resultado: gestacaoData.resultado ?? "",
@@ -95,7 +87,7 @@ export default function DiagnosticoGestacao() {
     };
   }, [id]);
 
-  const doadoras = useMemo(() => animais.filter((animal) => animal.categoria === "EGUA" || animal.categoria === "RECEPTORA"), [animais]);
+  const coberturaSelecionada = useMemo(() => coberturas.find((item) => String(item.id) === form.coberturaId), [coberturas, form.coberturaId]);
   const isPrenhe = form.resultado === "PRENHE";
 
   const updateForm = (field: keyof DiagnosticoForm, value: string) => {
@@ -107,13 +99,9 @@ export default function DiagnosticoGestacao() {
   };
 
   const handleCoberturaChange = (value: string) => {
-    const cobertura = coberturas.find((item) => String(item.id) === value);
-    const doadoraId = cobertura?.doadoraAnimalId ?? getNestedId(cobertura?.doadoraAnimal);
-
     setForm((prev) => ({
       ...prev,
       coberturaId: value,
-      doadoraId: doadoraId ? String(doadoraId) : prev.doadoraId,
     }));
   };
 
@@ -137,7 +125,6 @@ export default function DiagnosticoGestacao() {
       }
 
       await criarGestacao({
-        doadoraId: requireNumber(form.doadoraId, "Selecione a egua."),
         coberturaId: requireNumber(form.coberturaId, "Selecione a cobertura de referencia."),
         dataDiagnosticoInicial: requireDate(form.dataDiagnosticoInicial, "Informe a data do diagnostico inicial."),
         resultado,
@@ -178,15 +165,14 @@ export default function DiagnosticoGestacao() {
           <h2 className="text-lg font-semibold text-brand-blue">Historico Base</h2>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <Select id="doadora" label="Egua (Receptora / Doadora)" value={form.doadoraId} onChange={(value) => updateForm("doadoraId", value)} required disabled={isLoading || isUpdatingResult}>
-              <option value="">{isLoading ? "Carregando..." : "Selecione a egua..."}</option>
-              {doadoras.map((animal) => <option key={animal.id} value={animal.id}>{animal.nome || animal.identificacao}</option>)}
-            </Select>
-
             <Select id="cobertura" label="Cobertura de Referencia" value={form.coberturaId} onChange={handleCoberturaChange} required disabled={isLoading || isUpdatingResult}>
               <option value="">{isLoading ? "Carregando..." : "Selecione a cobertura..."}</option>
               {coberturas.map((cobertura) => <option key={cobertura.id} value={cobertura.id}>{formatCoberturaLabel(cobertura)}</option>)}
             </Select>
+
+            <ReadonlyInput id="doadora" label="Egua (Receptora / Doadora)" value={getCoberturaDoadoraNome(coberturaSelecionada)} />
+            <ReadonlyInput id="propriedade" label="Propriedade" value={getCoberturaPropriedadeNome(coberturaSelecionada)} />
+            <ReadonlyInput id="dataCobertura" label="Data/Hora da Cobertura" value={formatDateTime(coberturaSelecionada?.dataHora)} />
 
             <div className="space-y-1.5 sm:col-span-2">
               <label htmlFor="veterinario" className="block text-sm font-semibold text-neutral-700">Veterinario Responsavel</label>
@@ -258,8 +244,25 @@ function getNestedId(value: unknown) {
 }
 
 function formatCoberturaLabel(cobertura: Cobertura) {
-  const doadora = cobertura.doadoraNome || (typeof cobertura.doadoraAnimal === "object" ? cobertura.doadoraAnimal?.nome : cobertura.doadoraAnimal) || `Cobertura #${cobertura.id}`;
+  const doadora = getCoberturaDoadoraNome(cobertura) || `Cobertura #${cobertura.id}`;
   return `${doadora} - ${formatDateTime(cobertura.dataHora)}`;
+}
+
+function getCoberturaDoadoraNome(cobertura?: Cobertura) {
+  if (!cobertura) return "";
+  if (cobertura.doadoraNome) return cobertura.doadoraNome;
+  if (typeof cobertura.doadoraAnimal === "string") return cobertura.doadoraAnimal;
+  if (typeof cobertura.doadoraAnimal === "object" && cobertura.doadoraAnimal?.nome) return cobertura.doadoraAnimal.nome;
+  if (typeof cobertura.doadoraAnimal === "object" && cobertura.doadoraAnimal?.identificacao) return cobertura.doadoraAnimal.identificacao;
+  return cobertura.doadoraAnimalId ? `Animal #${cobertura.doadoraAnimalId}` : "";
+}
+
+function getCoberturaPropriedadeNome(cobertura?: Cobertura) {
+  if (!cobertura) return "";
+  if (cobertura.propriedadeNome) return cobertura.propriedadeNome;
+  if (typeof cobertura.propriedade === "string") return cobertura.propriedade;
+  if (typeof cobertura.propriedade === "object" && cobertura.propriedade?.nome) return cobertura.propriedade.nome;
+  return "";
 }
 
 function formatDateTime(value?: string) {
@@ -285,6 +288,15 @@ function Select({ id, label, value, onChange, children, required = false, disabl
       <select id={id} value={value} onChange={(event) => onChange(event.target.value)} required={required} disabled={disabled} className={inputClass}>
         {children}
       </select>
+    </div>
+  );
+}
+
+function ReadonlyInput({ id, label, value }: { id: string; label: string; value: string }) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-semibold text-neutral-700">{label}</label>
+      <input id={id} type="text" value={value || "Selecione uma cobertura"} disabled className="w-full cursor-not-allowed rounded-lg border border-gray-200 bg-gray-100 px-4 py-2.5 text-sm text-gray-500 outline-none" />
     </div>
   );
 }

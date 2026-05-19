@@ -1,270 +1,273 @@
-import { useState } from "react";
-import {
-    Activity,
-    AlertTriangle,
-    Calendar,
-    PieChart
-} from "lucide-react";
-import { getLoggedUser } from "../../lib/auth";
+import { type ReactNode, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Activity, AlertTriangle, Calendar, PieChart } from "lucide-react";
+import { getAuthToken, getLoggedUser } from "../../lib/auth";
+import { useDashboard, type DashboardAgendaLembrete } from "../../services/dashboard";
+import { listarPropriedades } from "../../services/propriedades";
 
-// Ícone SVG personalizado de cavalo (ferradura simplificada / cavalo)
 const HorseIcon = ({ className }: { className?: string }) => (
-    <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className={className}
-    >
-        <path d="M5 19v-4a9 9 0 0 1 14 0v4"/>
-        <path d="M9 19v-2"/>
-        <path d="M15 19v-2"/>
-        <path d="M12 5v2"/>
-        <path d="M12 5c-1.5 0-3 1.5-3 4v2"/>
-        <path d="M12 5c1.5 0 3 1.5 3 4v2"/>
-    </svg>
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <path d="M5 19v-4a9 9 0 0 1 14 0v4" />
+    <path d="M9 19v-2" />
+    <path d="M15 19v-2" />
+    <path d="M12 5v2" />
+    <path d="M12 5c-1.5 0-3 1.5-3 4v2" />
+    <path d="M12 5c1.5 0 3 1.5 3 4v2" />
+  </svg>
 );
 
-/* ─────────────────────── Componente ─────────────────────── */
-
 export default function Dashboard() {
-    const [propriedadeFiltro, setPropriedadeFiltro] = useState("Todas");
-    const loggedUser = getLoggedUser();
-    const displayName = typeof loggedUser?.nome === "string" ? loggedUser.nome : "Doutor(a)";
+  const [propriedadeFiltro, setPropriedadeFiltro] = useState("");
+  const [dataReferencia, setDataReferencia] = useState("");
+  const token = getAuthToken();
+  const loggedUser = getLoggedUser();
+  const displayName = typeof loggedUser?.nome === "string" ? loggedUser.nome : "Doutor(a)";
+  const propriedadeId = propriedadeFiltro ? Number(propriedadeFiltro) : undefined;
 
-    // Mocks calculados baseados na propriedade selecionada (simulação)
-    const isTodas = propriedadeFiltro === "Todas";
-    const isEsperanca = propriedadeFiltro === "Fazenda Esperança";
-    // const isBoaVista = propriedadeFiltro === "Haras Boa Vista"; // Implícito
+  const dashboardQuery = useDashboard({
+    propriedadeId,
+    dataReferencia: dataReferencia || undefined,
+  });
 
-    // --- Métricas KPI Dinâmicas ---
-    const plantelAtivo = isTodas ? 45 : (isEsperanca ? 28 : 17);
-    const matrizesTotais = isTodas ? 30 : (isEsperanca ? 20 : 10);
-    const prenhes = isTodas ? 22 : (isEsperanca ? 16 : 6);
-    const taxaPrenhez = Math.round((prenhes / matrizesTotais) * 100);
-    const alertasEstoque = isTodas ? 3 : (isEsperanca ? 1 : 2);
+  const propriedadesQuery = useQuery({
+    queryKey: ["propriedades", "dashboard"],
+    queryFn: () => listarPropriedades({ size: 1000 }),
+    enabled: Boolean(token),
+  });
 
-    // --- Mocks Lembretes Múltiplos ---
-    const lembretes = [
-        {
-            tipo: "reproducao",
-            iconeCor: "bg-brand-green",
-            texto: "Ultrassom marcado para égua Estrela Dalva (Confirmação de Prenhez 15 dias).",
-            dataStr: "Hoje as 14:00",
-            propriedade: "Haras Boa VistaLTDA"
-        },
-        {
-            tipo: "clinico",
-            iconeCor: "bg-amber-400",
-            texto: "Revacinação Antitetânica atrasada (2 animais).",
-            dataStr: "Atrasado (2 dias)",
-            propriedade: "Fazenda Esperança"
-        },
-        {
-            tipo: "parto",
-            iconeCor: "bg-brand-blue",
-            texto: "Previsão de parto da égua Princesa para os próximos 7 dias.",
-            dataStr: "Próxima Semana",
-            propriedade: "Fazenda Esperança"
-        }
-    ];
+  const dashboard = dashboardQuery.data;
+  const propriedades = propriedadesQuery.data ?? [];
+  const taxaPrenhez = dashboard?.taxaPrenhez.percentual ?? 0;
+  const status = dashboard?.statusReprodutivoAtual;
+  const eguasVazias = status?.eguasVazias ?? ZERO_STATUS;
+  const emAcompanhamento = status?.emAcompanhamento ?? ZERO_STATUS;
+  const prenhezConfirmada = status?.prenhezConfirmada ?? ZERO_STATUS;
+  const descricaoTotal = status?.descricaoTotal ?? `Total Monitorado: ${status?.totalMonitorado ?? 0} Receptores/Matrizes`;
+  const isLoadingDashboard = dashboardQuery.isLoading || dashboardQuery.isFetching;
+  const error = dashboardQuery.error ?? propriedadesQuery.error;
 
-    const lembretesFiltrados = lembretes.filter(
-        l => isTodas || l.propriedade.includes(propriedadeFiltro) || l.propriedade === propriedadeFiltro
-    );
-
-    // --- Mocks Status Reprodutivo (Funil) ---
-    const eguasVazias = isTodas ? 10 : (isEsperanca ? 6 : 4);
-    const emAcompanhamento = isTodas ? 8 : (isEsperanca ? 5 : 3);
-    const prenhezConfirmada = prenhes; // 22, 16, 6
-    const totalReprodutivo = eguasVazias + emAcompanhamento + prenhezConfirmada;
-
-    const percent = (val: number) => `${Math.round((val / totalReprodutivo) * 100)}%`;
-
-    return (
-        <div className="space-y-8">
-            {/* ── Cabeçalho da página ── */}
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold text-neutral-900">
-                        Ola, {displayName}!
-                    </h1>
-                    <p className="mt-1 text-sm text-neutral-500">
-                        Acompanhamento geral de indicadores de performance e operações.
-                    </p>
-                </div>
-                
-                <div className="flex items-center gap-3">
-                    <select
-                        value={propriedadeFiltro}
-                        onChange={(e) => setPropriedadeFiltro(e.target.value)}
-                        className="rounded-lg border border-neutral-200 bg-white px-4 py-2.5 text-sm font-medium text-neutral-700 shadow-sm outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
-                    >
-                        <option value="Todas">Todas as Propriedades</option>
-                        <option value="Fazenda Esperança">Fazenda Esperança</option>
-                        <option value="Haras Boa Vista">Haras Boa Vista</option>
-                    </select>
-                </div>
-            </div>
-
-            {/* ── Linha de Indicadores Principais (KPIs) ── */}
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-                {/* Plantel Ativo */}
-                <div className="flex items-center gap-4 rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-brand-green/20 text-brand-green">
-                        <HorseIcon className="h-6 w-6" />
-                    </div>
-                    <div>
-                        <p className="text-sm font-semibold text-neutral-500">Plantel Ativo</p>
-                        <div className="flex items-baseline gap-2">
-                            <p className="text-3xl font-bold text-neutral-900">{plantelAtivo}</p>
-                        </div>
-                        <p className="mt-1 text-xs text-neutral-400">Animais na propriedade selecionada</p>
-                    </div>
-                </div>
-
-                {/* Taxa de Prenhez */}
-                <div className="flex items-center gap-4 rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
-                    <div className={`flex h-12 w-12 items-center justify-center rounded-lg ${taxaPrenhez >= 70 ? 'bg-emerald-100 text-emerald-600' : 'bg-brand-blue/20 text-brand-blue'}`}>
-                        <Activity className="h-6 w-6" />
-                    </div>
-                    <div>
-                        <p className="text-sm font-semibold text-neutral-500">Taxa de Prenhez</p>
-                        <div className="flex items-baseline gap-2">
-                            <p className={`text-3xl font-bold ${taxaPrenhez >= 70 ? 'text-emerald-600' : 'text-neutral-900'}`}>
-                                {taxaPrenhez}%
-                            </p>
-                        </div>
-                        <p className="mt-1 text-xs text-neutral-400">
-                            {prenhes} Éguas prenhes / {matrizesTotais} Total de matrizes
-                        </p>
-                    </div>
-                </div>
-
-                {/* Alertas de Estoque */}
-                <div className="flex items-center gap-4 rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-amber-100 text-amber-500">
-                        <AlertTriangle className="h-6 w-6" />
-                    </div>
-                    <div>
-                        <p className="text-sm font-semibold text-neutral-500">Alertas de Estoque</p>
-                        <div className="flex items-baseline gap-2">
-                            <p className="text-3xl font-bold text-neutral-900">{alertasEstoque}</p>
-                        </div>
-                        <p className="mt-1 text-xs text-neutral-400">Insumos com estoque baixo ou vencidos</p>
-                    </div>
-                </div>
-            </div>
-
-            {/* ── Área Operacional (2 Colunas) ── */}
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-                
-                {/* Coluna Esquerda: Agenda e Lembretes */}
-                <div className="flex flex-col rounded-xl border border-neutral-200 bg-white shadow-sm">
-                    <div className="flex items-center gap-2 border-b border-neutral-100 px-6 py-4">
-                        <Calendar className="h-5 w-5 text-brand-blue" />
-                        <h2 className="text-lg font-bold text-neutral-800">
-                            Agenda e Lembretes
-                        </h2>
-                    </div>
-                    <div className="flex-1 p-6">
-                        {lembretesFiltrados.length === 0 ? (
-                            <p className="text-center text-sm text-neutral-500 py-8">
-                                Nenhum lembrete para a propriedade selecionada.
-                            </p>
-                        ) : (
-                            <ul className="space-y-6">
-                                {lembretesFiltrados.map((r, idx) => (
-                                    <li key={idx} className="flex gap-4">
-                                        <div className="relative pt-1">
-                                            <span className={`block h-3 w-3 rounded-full ${r.iconeCor} ring-4 ring-white shadow-sm`} />
-                                            {/* Linha conectora vertical para a lista (se não for o último item) */}
-                                            {idx !== lembretesFiltrados.length - 1 && (
-                                                <div className="absolute left-[5px] top-[18px] bottom-[-24px] w-[2px] bg-neutral-100" />
-                                            )}
-                                        </div>
-                                        <div className="flex-1 space-y-1">
-                                            <p className="text-sm font-semibold text-neutral-800 leading-snug">
-                                                {r.texto}
-                                            </p>
-                                            <div className="flex items-center justify-between text-xs text-neutral-500">
-                                                <span className="font-medium text-brand-blue">{r.dataStr}</span>
-                                                <span className="truncate max-w-[150px]">{r.propriedade}</span>
-                                            </div>
-                                        </div>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </div>
-                </div>
-
-                {/* Coluna Direita: Resumo do Funil Reprodutivo */}
-                <div className="flex flex-col rounded-xl border border-neutral-200 bg-white shadow-sm">
-                    <div className="flex items-center gap-2 border-b border-neutral-100 px-6 py-4">
-                        <PieChart className="h-5 w-5 text-brand-blue" />
-                        <h2 className="text-lg font-bold text-neutral-800">
-                            Status Reprodutivo Atual
-                        </h2>
-                    </div>
-                    <div className="flex-1 p-6 space-y-6">
-                        {/* Barra 1: Éguas Vazias */}
-                        <div className="space-y-2">
-                            <div className="flex justify-between text-sm font-semibold text-neutral-700">
-                                <span>Éguas Vazias</span>
-                                <span>{eguasVazias} matrizes ({percent(eguasVazias)})</span>
-                            </div>
-                            <div className="h-4 w-full overflow-hidden rounded-full bg-neutral-100">
-                                <div 
-                                    className="h-full bg-neutral-400 transition-all duration-500" 
-                                    style={{ width: percent(eguasVazias) }}
-                                />
-                            </div>
-                        </div>
-
-                        {/* Barra 2: Em Acompanhamento */}
-                        <div className="space-y-2">
-                            <div className="flex justify-between text-sm font-semibold text-neutral-700">
-                                <span>Em Acompanhamento (Inseminadas)</span>
-                                <span>{emAcompanhamento} matrizes ({percent(emAcompanhamento)})</span>
-                            </div>
-                            <div className="h-4 w-full overflow-hidden rounded-full bg-neutral-100">
-                                <div 
-                                    className="h-full bg-brand-blue transition-all duration-500" 
-                                    style={{ width: percent(emAcompanhamento) }}
-                                />
-                            </div>
-                        </div>
-
-                        {/* Barra 3: Prenhez Confirmada */}
-                        <div className="space-y-2">
-                            <div className="flex justify-between text-sm font-semibold text-neutral-700">
-                                <span>Prenhez Confirmada</span>
-                                <span>{prenhezConfirmada} matrizes ({percent(prenhezConfirmada)})</span>
-                            </div>
-                            <div className="h-4 w-full overflow-hidden rounded-full bg-neutral-100">
-                                <div 
-                                    className="h-full bg-brand-green transition-all duration-500" 
-                                    style={{ width: percent(prenhezConfirmada) }}
-                                />
-                            </div>
-                        </div>
-                        
-                        {/* Rodapé Resumo */}
-                        <div className="pt-4 mt-6 border-t border-neutral-100">
-                            <p className="text-center text-sm font-medium text-neutral-500">
-                                Total Monitorado: <span className="font-bold text-neutral-800">{totalReprodutivo}</span> Receptores/Matrizes
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-neutral-900">Ola, {displayName}!</h1>
+          <p className="mt-1 text-sm text-neutral-500">Acompanhamento geral de indicadores de performance e operacoes.</p>
         </div>
-    );
+
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <select
+            value={propriedadeFiltro}
+            onChange={(e) => setPropriedadeFiltro(e.target.value)}
+            disabled={propriedadesQuery.isLoading}
+            className="rounded-lg border border-neutral-200 bg-white px-4 py-2.5 text-sm font-medium text-neutral-700 shadow-sm outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20 disabled:cursor-not-allowed disabled:bg-neutral-50"
+          >
+            <option value="">Todas as propriedades</option>
+            {propriedades.map((propriedade) => (
+              <option key={propriedade.id} value={propriedade.id}>{propriedade.nome}</option>
+            ))}
+          </select>
+          <input
+            type="date"
+            value={dataReferencia}
+            onChange={(event) => setDataReferencia(event.target.value)}
+            className="rounded-lg border border-neutral-200 bg-white px-4 py-2.5 text-sm font-medium text-neutral-700 shadow-sm outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
+          />
+        </div>
+      </div>
+
+      {error && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{error instanceof Error ? error.message : "Nao foi possivel carregar o dashboard."}</div>}
+
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+        <KpiCard
+          label="Plantel Ativo"
+          value={dashboard?.plantelAtivo.total ?? 0}
+          description="Animais na propriedade selecionada"
+          isLoading={isLoadingDashboard}
+          icon={<HorseIcon className="h-6 w-6" />}
+          iconClassName="bg-brand-green/20 text-brand-green"
+        />
+
+        <KpiCard
+          label="Taxa de Prenhez"
+          value={`${taxaPrenhez}%`}
+          description={dashboard?.taxaPrenhez.descricao ?? ""}
+          isLoading={isLoadingDashboard}
+          icon={<Activity className="h-6 w-6" />}
+          iconClassName={taxaPrenhez >= 70 ? "bg-emerald-100 text-emerald-600" : "bg-brand-blue/20 text-brand-blue"}
+          valueClassName={taxaPrenhez >= 70 ? "text-emerald-600" : "text-neutral-900"}
+        />
+
+        <KpiCard
+          label="Alertas de Estoque"
+          value={dashboard?.alertasEstoque.total ?? 0}
+          description={dashboard?.alertasEstoque.descricao ?? ""}
+          isLoading={isLoadingDashboard}
+          icon={<AlertTriangle className="h-6 w-6" />}
+          iconClassName="bg-amber-100 text-amber-500"
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+        <div className="flex flex-col rounded-xl border border-neutral-200 bg-white shadow-sm">
+          <div className="flex items-center gap-2 border-b border-neutral-100 px-6 py-4">
+            <Calendar className="h-5 w-5 text-brand-blue" />
+            <h2 className="text-lg font-bold text-neutral-800">Agenda e Lembretes</h2>
+          </div>
+          <div className="flex-1 p-6">
+            {isLoadingDashboard ? (
+              <AgendaSkeleton />
+            ) : !dashboard?.agendaLembretes.length ? (
+              <p className="py-8 text-center text-sm text-neutral-500">Nenhum lembrete para a propriedade selecionada.</p>
+            ) : (
+              <ul className="space-y-6">
+                {dashboard.agendaLembretes.map((lembrete, idx) => (
+                  <li key={lembrete.id ?? idx} className="flex gap-4">
+                    <div className="relative pt-1">
+                      <span className={`block h-3 w-3 rounded-full ${getLembreteColor(lembrete.tipo)} ring-4 ring-white shadow-sm`} />
+                      {idx !== dashboard.agendaLembretes.length - 1 && <div className="absolute bottom-[-24px] left-[5px] top-[18px] w-[2px] bg-neutral-100" />}
+                    </div>
+                    <div className="flex-1 space-y-1">
+                      <p className="text-sm font-semibold leading-snug text-neutral-800">{getLembreteTexto(lembrete)}</p>
+                      <div className="flex items-center justify-between text-xs text-neutral-500">
+                        <span className="font-medium text-brand-blue">{getLembreteData(lembrete)}</span>
+                        <span className="max-w-[150px] truncate">{getLembretePropriedade(lembrete)}</span>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-col rounded-xl border border-neutral-200 bg-white shadow-sm">
+          <div className="flex items-center gap-2 border-b border-neutral-100 px-6 py-4">
+            <PieChart className="h-5 w-5 text-brand-blue" />
+            <h2 className="text-lg font-bold text-neutral-800">Status Reprodutivo Atual</h2>
+          </div>
+          <div className="flex-1 space-y-6 p-6">
+            {isLoadingDashboard ? (
+              <StatusSkeleton />
+            ) : (
+              <>
+                <StatusBar label="Eguas Vazias" descricao={eguasVazias.descricao} percentual={eguasVazias.percentual} color="bg-neutral-400" />
+                <StatusBar label="Em Acompanhamento (Inseminadas)" descricao={emAcompanhamento.descricao} percentual={emAcompanhamento.percentual} color="bg-brand-blue" />
+                <StatusBar label="Prenhez Confirmada" descricao={prenhezConfirmada.descricao} percentual={prenhezConfirmada.percentual} color="bg-brand-green" />
+
+                <div className="mt-6 border-t border-neutral-100 pt-4">
+                  <p className="text-center text-sm font-medium text-neutral-500">
+                    {descricaoTotal}
+                  </p>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
+function KpiCard({ label, value, description, icon, iconClassName, valueClassName = "text-neutral-900", isLoading }: { label: string; value: number | string; description: string; icon: ReactNode; iconClassName: string; valueClassName?: string; isLoading?: boolean }) {
+  return (
+    <div className="flex items-center gap-4 rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
+      <div className={`flex h-12 w-12 items-center justify-center rounded-lg ${iconClassName}`}>{icon}</div>
+      <div>
+        <p className="text-sm font-semibold text-neutral-500">{label}</p>
+        <div className="flex items-baseline gap-2">
+          {isLoading ? <div className="h-9 w-14 animate-pulse rounded bg-neutral-100" /> : <p className={`text-3xl font-bold ${valueClassName}`}>{value}</p>}
+        </div>
+        <p className="mt-1 text-xs text-neutral-400">{description || "Sem descricao disponivel"}</p>
+      </div>
+    </div>
+  );
+}
 
+const ZERO_STATUS = {
+  total: 0,
+  percentual: 0,
+  descricao: "0 matrizes (0%)",
+};
+
+function StatusBar({ label, descricao, percentual, color }: { label: string; descricao: string; percentual: number; color: string }) {
+  const width = `${Math.max(0, Math.min(percentual, 100))}%`;
+
+  return (
+    <div className="space-y-2">
+      <div className="flex justify-between text-sm font-semibold text-neutral-700">
+        <span>{label}</span>
+        <span>{descricao}</span>
+      </div>
+      <div className="h-4 w-full overflow-hidden rounded-full bg-neutral-100">
+        <div className={`h-full transition-all duration-500 ${color}`} style={{ width }} />
+      </div>
+    </div>
+  );
+}
+
+function AgendaSkeleton() {
+  return (
+    <div className="space-y-6">
+      {[0, 1, 2].map((item) => (
+        <div key={item} className="flex animate-pulse gap-4">
+          <div className="mt-1 h-3 w-3 rounded-full bg-neutral-100" />
+          <div className="flex-1 space-y-2">
+            <div className="h-4 w-3/4 rounded bg-neutral-100" />
+            <div className="h-3 w-1/2 rounded bg-neutral-100" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function StatusSkeleton() {
+  return (
+    <div className="space-y-6">
+      {[0, 1, 2].map((item) => (
+        <div key={item} className="space-y-2">
+          <div className="flex animate-pulse justify-between">
+            <div className="h-4 w-36 rounded bg-neutral-100" />
+            <div className="h-4 w-24 rounded bg-neutral-100" />
+          </div>
+          <div className="h-4 w-full animate-pulse rounded-full bg-neutral-100" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function getLembreteColor(tipo?: string) {
+  const normalized = tipo?.toLowerCase() ?? "";
+  if (normalized.includes("clin")) return "bg-amber-400";
+  if (normalized.includes("parto")) return "bg-brand-blue";
+  return "bg-brand-green";
+}
+
+function getLembreteTexto(lembrete: DashboardAgendaLembrete) {
+  return lembrete.texto || lembrete.descricao || lembrete.titulo || "Lembrete sem descricao.";
+}
+
+function getLembreteData(lembrete: DashboardAgendaLembrete) {
+  return lembrete.dataStr || formatDate(lembrete.dataHora || lembrete.data) || "Data nao informada";
+}
+
+function getLembretePropriedade(lembrete: DashboardAgendaLembrete) {
+  return lembrete.propriedadeNome || lembrete.propriedade || "";
+}
+
+function formatDate(value?: string) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(date);
+}

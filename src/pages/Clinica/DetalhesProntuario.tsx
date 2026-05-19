@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Plus, Printer, Save, Syringe, Trash2 } from "lucide-react";
 import { listarInsumos, type Insumo } from "../../services/insumos";
@@ -27,6 +28,7 @@ const inputClass =
 export default function DetalhesProntuario() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [atendimento, setAtendimento] = useState<Atendimento | null>(null);
   const [medicacoes, setMedicacoes] = useState<MedicacaoAtendimento[]>([]);
   const [insumos, setInsumos] = useState<Insumo[]>([]);
@@ -112,8 +114,9 @@ export default function DetalhesProntuario() {
         observacoes: medForm.observacoes,
       });
 
+      await invalidateMedicacaoCaches(queryClient, id, medForm.insumoId);
+      await carregarDados();
       setMedForm({ insumoId: "", dose: "", viaAdministracao: "", observacoes: "" });
-      setMedicacoes(await listarMedicacoesAtendimento(id));
       setMessage("Medicacao adicionada com sucesso.");
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel adicionar a medicacao.");
@@ -130,7 +133,8 @@ export default function DetalhesProntuario() {
 
     try {
       await excluirMedicacaoAtendimento(id, idMedicacao);
-      setMedicacoes(await listarMedicacoesAtendimento(id));
+      await invalidateMedicacaoCaches(queryClient, id);
+      await carregarDados();
       setMessage("Medicacao removida com sucesso.");
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel remover a medicacao.");
@@ -305,6 +309,19 @@ function Select({ label, value, onChange, children, required = false }: { label:
       </select>
     </div>
   );
+}
+
+async function invalidateMedicacaoCaches(queryClient: QueryClient, atendimentoId: string, insumoId?: string) {
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["insumos"] }),
+    insumoId ? queryClient.invalidateQueries({ queryKey: ["insumos", Number(insumoId)] }) : Promise.resolve(),
+    queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
+    queryClient.invalidateQueries({ queryKey: ["alertas-estoque"] }),
+    queryClient.invalidateQueries({ queryKey: ["atendimentos"] }),
+    queryClient.invalidateQueries({ queryKey: ["atendimentos", atendimentoId] }),
+    queryClient.invalidateQueries({ queryKey: ["medicacoes"] }),
+    queryClient.invalidateQueries({ queryKey: ["medicacoes", atendimentoId] }),
+  ]);
 }
 
 function getAnimalNome(atendimento: Atendimento) {
