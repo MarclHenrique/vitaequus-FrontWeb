@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Camera, Edit, MapPin, Palette, Plus, Save, Tag, Users } from "lucide-react";
 import {
   enviarFotoAnimal,
+  getAnimalPhotoUrl,
   listarMovimentacoesAnimal,
   listarTimelineAnimal,
   obterAnimal,
@@ -19,8 +21,12 @@ const STATUS_BADGE = {
   OBITO: "bg-neutral-200 text-neutral-600",
 };
 
+const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
 export default function PerfilAnimal() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { id } = useParams<{ id: string }>();
   const [animal, setAnimal] = useState<Animal | null>(null);
   const [movimentacoes, setMovimentacoes] = useState<MovimentacaoAnimal[]>([]);
@@ -61,7 +67,7 @@ export default function PerfilAnimal() {
         setTimeline(sortTimeline(timelineData));
         setPropriedades(propriedadesData);
         setRacas(racasData);
-        setFotoPreview(animalData.fotoUrl ?? null);
+        setFotoPreview(getAnimalPhotoUrl(animalData));
       } catch (error) {
         if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar o perfil do animal.");
       } finally {
@@ -95,18 +101,37 @@ export default function PerfilAnimal() {
     const file = event.target.files?.[0];
     if (!file || !id) return;
 
-    setFotoPreview(URL.createObjectURL(file));
+    if (!isValidImageType(file)) {
+      setErrorMsg("Formato invalido. Envie uma imagem JPG, JPEG, PNG ou WEBP.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > MAX_PHOTO_SIZE_BYTES) {
+      setErrorMsg("Arquivo muito grande. Envie uma imagem de ate 5 MB.");
+      event.target.value = "";
+      return;
+    }
+
+    const localPreview = URL.createObjectURL(file);
+    setFotoPreview(localPreview);
     setIsSaving(true);
     setErrorMsg("");
     setSuccessMsg("");
 
     try {
-      const atualizado = await enviarFotoAnimal(id, file);
-      setAnimal(atualizado);
+      const uploadResponse = await enviarFotoAnimal(id, file);
+      const animalAtualizado = await obterAnimal(id);
+      setAnimal(animalAtualizado);
+      setFotoPreview(getAnimalPhotoUrl({ urlFoto: uploadResponse.urlFoto || uploadResponse.url }) ?? getAnimalPhotoUrl(animalAtualizado));
+      await queryClient.invalidateQueries({ queryKey: ["animais"] });
       setSuccessMsg("Foto enviada com sucesso.");
     } catch (error) {
+      setFotoPreview(getAnimalPhotoUrl(animal));
       setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel enviar a foto.");
     } finally {
+      URL.revokeObjectURL(localPreview);
+      event.target.value = "";
       setIsSaving(false);
     }
   };
@@ -165,7 +190,12 @@ export default function PerfilAnimal() {
               <label className="relative flex h-28 w-28 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-brand-blue text-3xl font-bold text-white">
                 {fotoPreview ? <img src={fotoPreview} alt={animal.nome} className="h-full w-full object-cover" /> : getInitials(animal.nome)}
                 <span className="absolute inset-x-0 bottom-0 flex items-center justify-center bg-black/45 py-1 text-xs font-semibold text-white"><Camera className="mr-1 h-3 w-3" />Foto</span>
-                <input type="file" accept="image/*" onChange={handleFotoChange} disabled={isSaving} className="absolute inset-0 opacity-0" />
+                <input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={handleFotoChange} disabled={isSaving} className="absolute inset-0 opacity-0" />
+              </label>
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-brand-blue px-3 py-2 text-sm font-semibold text-brand-blue transition-colors hover:bg-brand-blue hover:text-white">
+                <Camera className="h-4 w-4" />
+                {fotoPreview ? "Alterar foto" : "Enviar foto"}
+                <input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={handleFotoChange} disabled={isSaving} className="sr-only" />
               </label>
               <h1 className="text-xl font-bold text-brand-blue">{animal.nome}</h1>
               <span className={`inline-flex items-center rounded-full px-3 py-0.5 text-xs font-semibold ${STATUS_BADGE[animal.status]}`}>{formatStatusAnimal(animal.status)}</span>
@@ -293,6 +323,10 @@ function formatDate(value: string) {
 
 function getInitials(nome: string) {
   return nome.split(" ").filter(Boolean).map((part) => part[0]).join("").slice(0, 2).toUpperCase() || "EQ";
+}
+
+function isValidImageType(file: File) {
+  return ALLOWED_PHOTO_TYPES.includes(file.type);
 }
 
 function getRacaNome(animal: Animal, racasById: Map<number, string>) {

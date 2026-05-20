@@ -4,6 +4,11 @@ import type { Animal, AnimalRequest, CategoriaAnimal, MovimentacaoAnimal, Movime
 
 const ANIMAIS_ENDPOINT = `${API_BASE_URL}/api/v1/animais`;
 
+export interface AnimalFotoResponse {
+  url?: string;
+  urlFoto?: string;
+}
+
 export interface AnimalFilters extends PaginationParams {
   categoria?: CategoriaAnimal;
   status?: StatusAnimal;
@@ -91,7 +96,7 @@ export async function enviarFotoAnimal(id: string | number, file: File) {
   const formData = new FormData();
   formData.append("file", file);
 
-  return requestJson<Animal>(
+  return requestJson<AnimalFotoResponse>(
     `${ANIMAIS_ENDPOINT}/${id}/foto`,
     {
       method: "POST",
@@ -100,6 +105,20 @@ export async function enviarFotoAnimal(id: string | number, file: File) {
     },
     "Nao foi possivel enviar a foto do animal.",
   );
+}
+
+export function getAnimalPhotoUrl(animal?: Pick<Animal, "fotoUrl" | "urlFoto"> | null) {
+  const photoPath = animal?.urlFoto || animal?.fotoUrl;
+
+  if (!photoPath) {
+    return null;
+  }
+
+  if (/^https?:\/\//i.test(photoPath)) {
+    return photoPath;
+  }
+
+  return `${API_BASE_URL}${photoPath.startsWith("/") ? photoPath : `/${photoPath}`}`;
 }
 
 export async function listarMovimentacoesAnimal(id: string | number) {

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Edit, Eye, Mars, Plus, Search, Venus } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import PaginationControls from "../../components/Pagination/PaginationControls";
-import { listarAnimaisPaginado } from "../../services/animalService";
+import { getAnimalPhotoUrl, listarAnimaisPaginado } from "../../services/animalService";
 import { listarRacas } from "../../services/racaService";
 import { listarPropriedades, type Propriedade } from "../../services/propriedades";
 import type { Animal, CategoriaAnimal, Raca, StatusAnimal } from "../../types/api";
@@ -77,7 +77,7 @@ export default function Plantel() {
     queryFn: () => listarAnimaisPaginado(filtros),
   });
 
-  const animais = animaisQuery.data?.content ?? [];
+  const animais = useMemo(() => animaisQuery.data?.content ?? [], [animaisQuery.data?.content]);
   const isLoading = animaisQuery.isLoading;
   const racasById = useMemo(() => new Map(racas.map((raca) => [raca.id, raca.nome])), [racas]);
   const propriedadesById = useMemo(() => new Map(propriedades.map((propriedade) => [propriedade.id, propriedade.nome])), [propriedades]);
@@ -151,8 +151,8 @@ export default function Plantel() {
                 <tr key={animal.id} className="transition-colors hover:bg-neutral-50">
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3">
-                      {animal.fotoUrl ? (
-                        <img src={animal.fotoUrl} alt={animal.nome} className="h-10 w-10 rounded-full object-cover" />
+                      {getAnimalPhotoUrl(animal) ? (
+                        <img src={getAnimalPhotoUrl(animal)!} alt={animal.nome} className="h-10 w-10 rounded-full object-cover" />
                       ) : (
                         <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${AVATAR_COLORS[idx % AVATAR_COLORS.length]}`}>
                           {getInitials(animal.nome)}

@@ -29,11 +29,11 @@ export interface DashboardStatusItem {
 }
 
 export interface DashboardStatusReprodutivoAtual {
-  eguasVazias?: DashboardStatusItem;
-  emAcompanhamento?: DashboardStatusItem;
-  prenhezConfirmada?: DashboardStatusItem;
-  totalMonitorado?: number;
-  descricaoTotal?: string;
+  eguasVazias: DashboardStatusItem;
+  emAcompanhamento: DashboardStatusItem;
+  prenhezConfirmada: DashboardStatusItem;
+  totalMonitorado: number;
+  descricaoTotal: string;
 }
 
 export interface DashboardResponse {

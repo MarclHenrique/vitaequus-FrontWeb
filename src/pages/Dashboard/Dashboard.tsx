@@ -1,8 +1,15 @@
 import { type ReactNode, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { Activity, AlertTriangle, Calendar, PieChart } from "lucide-react";
 import { getAuthToken, getLoggedUser } from "../../lib/auth";
-import { useDashboard, type DashboardAgendaLembrete } from "../../services/dashboard";
+import {
+  getDashboard,
+  useDashboard,
+  type DashboardAgendaLembrete,
+  type DashboardResponse,
+  type DashboardStatusItem,
+  type DashboardStatusReprodutivoAtual,
+} from "../../services/dashboard";
 import { listarPropriedades } from "../../services/propriedades";
 
 const HorseIcon = ({ className }: { className?: string }) => (
@@ -46,12 +53,29 @@ export default function Dashboard() {
 
   const dashboard = dashboardQuery.data;
   const propriedades = propriedadesQuery.data ?? [];
+  const shouldAggregateAllProperties = !propriedadeId && propriedades.length > 0;
+  const dashboardsPorPropriedadeQueries = useQueries({
+    queries: propriedades.map((propriedade) => ({
+      queryKey: ["dashboard", propriedade.id, dataReferencia || null],
+      queryFn: () => getDashboard({ propriedadeId: propriedade.id, dataReferencia: dataReferencia || undefined }),
+      enabled: Boolean(token) && shouldAggregateAllProperties,
+    })),
+  });
+  const dashboardsPorPropriedade = dashboardsPorPropriedadeQueries
+    .map((query) => query.data)
+    .filter((data): data is DashboardResponse => Boolean(data));
+  const statusAgregadoTodasPropriedades = shouldAggregateAllProperties && dashboardsPorPropriedade.length > 0
+    ? aggregateStatusReprodutivo(dashboardsPorPropriedade)
+    : undefined;
   const taxaPrenhez = dashboard?.taxaPrenhez.percentual ?? 0;
-  const status = dashboard?.statusReprodutivoAtual;
-  const eguasVazias = status?.eguasVazias ?? ZERO_STATUS;
-  const emAcompanhamento = status?.emAcompanhamento ?? ZERO_STATUS;
-  const prenhezConfirmada = status?.prenhezConfirmada ?? ZERO_STATUS;
-  const descricaoTotal = status?.descricaoTotal ?? `Total Monitorado: ${status?.totalMonitorado ?? 0} Receptores/Matrizes`;
+  const statusReprodutivoAtual = statusAgregadoTodasPropriedades ?? dashboard?.statusReprodutivoAtual;
+  const eguasVazias = statusReprodutivoAtual?.eguasVazias;
+  const emAcompanhamento = statusReprodutivoAtual?.emAcompanhamento;
+  const prenhezConfirmada = statusReprodutivoAtual?.prenhezConfirmada;
+  const descricaoTotal = statusReprodutivoAtual?.descricaoTotal ?? "";
+  const isLoadingStatusReprodutivo = shouldAggregateAllProperties
+    ? dashboardsPorPropriedadeQueries.some((query) => query.isLoading || query.isFetching)
+    : dashboardQuery.isLoading || dashboardQuery.isFetching;
   const isLoadingDashboard = dashboardQuery.isLoading || dashboardQuery.isFetching;
   const error = dashboardQuery.error ?? propriedadesQuery.error;
 
@@ -155,13 +179,13 @@ export default function Dashboard() {
             <h2 className="text-lg font-bold text-neutral-800">Status Reprodutivo Atual</h2>
           </div>
           <div className="flex-1 space-y-6 p-6">
-            {isLoadingDashboard ? (
+            {isLoadingStatusReprodutivo ? (
               <StatusSkeleton />
             ) : (
               <>
-                <StatusBar label="Eguas Vazias" descricao={eguasVazias.descricao} percentual={eguasVazias.percentual} color="bg-neutral-400" />
-                <StatusBar label="Em Acompanhamento (Inseminadas)" descricao={emAcompanhamento.descricao} percentual={emAcompanhamento.percentual} color="bg-brand-blue" />
-                <StatusBar label="Prenhez Confirmada" descricao={prenhezConfirmada.descricao} percentual={prenhezConfirmada.percentual} color="bg-brand-green" />
+                <StatusBar label="Eguas Vazias" status={eguasVazias} color="bg-neutral-400" />
+                <StatusBar label="Em Acompanhamento (Inseminadas)" status={emAcompanhamento} color="bg-brand-blue" />
+                <StatusBar label="Prenhez Confirmada" status={prenhezConfirmada} color="bg-brand-green" />
 
                 <div className="mt-6 border-t border-neutral-100 pt-4">
                   <p className="text-center text-sm font-medium text-neutral-500">
@@ -192,26 +216,45 @@ function KpiCard({ label, value, description, icon, iconClassName, valueClassNam
   );
 }
 
-const ZERO_STATUS = {
-  total: 0,
-  percentual: 0,
-  descricao: "0 matrizes (0%)",
-};
-
-function StatusBar({ label, descricao, percentual, color }: { label: string; descricao: string; percentual: number; color: string }) {
+function StatusBar({ label, status, color }: { label: string; status?: DashboardStatusItem; color: string }) {
+  const percentual = status?.percentual ?? 0;
   const width = `${Math.max(0, Math.min(percentual, 100))}%`;
 
   return (
     <div className="space-y-2">
       <div className="flex justify-between text-sm font-semibold text-neutral-700">
         <span>{label}</span>
-        <span>{descricao}</span>
+        <span>{status?.descricao ?? ""}</span>
       </div>
       <div className="h-4 w-full overflow-hidden rounded-full bg-neutral-100">
         <div className={`h-full transition-all duration-500 ${color}`} style={{ width }} />
       </div>
     </div>
   );
+}
+
+function aggregateStatusReprodutivo(dashboards: DashboardResponse[]): DashboardStatusReprodutivoAtual {
+  const statuses = dashboards.map((dashboard) => dashboard.statusReprodutivoAtual);
+  const totalMonitorado = statuses.reduce((total, status) => total + status.totalMonitorado, 0);
+
+  return {
+    eguasVazias: aggregateStatusItem(statuses.map((status) => status.eguasVazias), totalMonitorado),
+    emAcompanhamento: aggregateStatusItem(statuses.map((status) => status.emAcompanhamento), totalMonitorado),
+    prenhezConfirmada: aggregateStatusItem(statuses.map((status) => status.prenhezConfirmada), totalMonitorado),
+    totalMonitorado,
+    descricaoTotal: `Total Monitorado: ${totalMonitorado} Receptores/Matrizes`,
+  };
+}
+
+function aggregateStatusItem(items: DashboardStatusItem[], totalMonitorado: number): DashboardStatusItem {
+  const total = items.reduce((sum, item) => sum + item.total, 0);
+  const percentual = totalMonitorado > 0 ? Math.round((total / totalMonitorado) * 100) : 0;
+
+  return {
+    total,
+    percentual,
+    descricao: `${total} matrizes (${percentual}%)`,
+  };
 }
 
 function AgendaSkeleton() {

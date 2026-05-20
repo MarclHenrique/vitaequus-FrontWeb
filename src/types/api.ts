@@ -78,6 +78,7 @@ export interface AnimalRequest {
 export interface Animal extends AnimalRequest {
   id: number;
   fotoUrl?: string | null;
+  urlFoto?: string | null;
   racaNome?: string;
   propriedadeNome?: string;
   raca?: Raca | string | null;
