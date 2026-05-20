@@ -1,8 +1,7 @@
-import { getAuthorizationHeader } from "../lib/auth";
+import { API_BASE_URL, createJsonHeaders, requestJson } from "./http";
 import { appendPaginationParams, toPageResponse } from "./pagination";
 import type { PageResponse, PaginationParams } from "../types/api";
 
-const API_BASE_URL = "http://localhost:8081";
 const PROPRIETARIOS_ENDPOINT = `${API_BASE_URL}/api/v1/proprietarios`;
 const PROPRIETARIOS_RECENTES_KEY = "vitaequus:proprietarios-recentes";
 
@@ -81,50 +80,6 @@ export function combinarComProprietariosRecentes(proprietarios: Proprietario[]) 
   return dedupeProprietarios([...proprietarios, ...listarProprietariosRecentes()]);
 }
 
-async function parseResponse(response: Response) {
-  const contentType = response.headers.get("content-type") ?? "";
-
-  if (contentType.includes("application/json")) {
-    return response.json();
-  }
-
-  const text = await response.text();
-  return text ? { message: text } : null;
-}
-
-function getErrorMessage(data: unknown, fallback: string) {
-  if (typeof data === "string" && data.trim()) {
-    return data;
-  }
-
-  if (data && typeof data === "object") {
-    const possibleKeys = ["message", "mensagem", "error", "erro"] as const;
-    const record = data as Record<string, unknown>;
-
-    for (const key of possibleKeys) {
-      const value = record[key];
-      if (typeof value === "string" && value.trim()) {
-        return value;
-      }
-    }
-  }
-
-  return fallback;
-}
-
-function createAuthorizedHeaders() {
-  const authorization = getAuthorizationHeader();
-
-  if (!authorization) {
-    throw new Error("Sessao expirada. Faca login novamente.");
-  }
-
-  return {
-    "Content-Type": "application/json",
-    Authorization: authorization,
-  };
-}
-
 function buildQuery(filters: ProprietarioFilters = {}) {
   const params = new URLSearchParams();
   if (filters.busca) params.set("busca", filters.busca);
@@ -134,17 +89,13 @@ function buildQuery(filters: ProprietarioFilters = {}) {
 
 export async function listarProprietariosPaginado(filters?: ProprietarioFilters) {
   const query = buildQuery(filters);
-  const response = await fetch(query ? `${PROPRIETARIOS_ENDPOINT}?${query}` : PROPRIETARIOS_ENDPOINT, {
-    headers: createAuthorizedHeaders(),
-  });
+  const data = await requestJson<Proprietario[] | PageResponse<Proprietario> | Record<string, unknown>>(
+    query ? `${PROPRIETARIOS_ENDPOINT}?${query}` : PROPRIETARIOS_ENDPOINT,
+    { headers: createJsonHeaders() },
+    "Nao foi possivel carregar os proprietarios.",
+  );
 
-  const data = await parseResponse(response);
-
-  if (!response.ok) {
-    throw new Error(getErrorMessage(data, "Nao foi possivel carregar os proprietarios."));
-  }
-
-  const page = toPageResponse<Proprietario>(data as Proprietario[] | PageResponse<Proprietario> | Record<string, unknown>, filters?.size);
+  const page = toPageResponse<Proprietario>(data, filters?.size);
   const shouldMergeRecentes = (filters?.page ?? 0) === 0;
   if (!shouldMergeRecentes) return page;
 
@@ -158,50 +109,38 @@ export async function listarProprietarios(filters?: ProprietarioFilters) {
 }
 
 export async function cadastrarProprietario(payload: ProprietarioPayload) {
-  const response = await fetch(PROPRIETARIOS_ENDPOINT, {
-    method: "POST",
-    headers: createAuthorizedHeaders(),
-    body: JSON.stringify(payload),
-  });
-
-  const data = await parseResponse(response);
-
-  if (!response.ok) {
-    throw new Error(getErrorMessage(data, "Nao foi possivel cadastrar o proprietario."));
-  }
-
-  return data as Proprietario;
+  return requestJson<Proprietario>(
+    PROPRIETARIOS_ENDPOINT,
+    {
+      method: "POST",
+      headers: createJsonHeaders(),
+      body: JSON.stringify(payload),
+    },
+    "Nao foi possivel cadastrar o proprietario.",
+  );
 }
 
 export async function atualizarProprietario(id: string | number, payload: ProprietarioPayload) {
-  const response = await fetch(`${PROPRIETARIOS_ENDPOINT}/${id}`, {
-    method: "PUT",
-    headers: createAuthorizedHeaders(),
-    body: JSON.stringify(payload),
-  });
-
-  const data = await parseResponse(response);
-
-  if (!response.ok) {
-    throw new Error(getErrorMessage(data, "Nao foi possivel atualizar o proprietario."));
-  }
-
-  return data as Proprietario;
+  return requestJson<Proprietario>(
+    `${PROPRIETARIOS_ENDPOINT}/${id}`,
+    {
+      method: "PUT",
+      headers: createJsonHeaders(),
+      body: JSON.stringify(payload),
+    },
+    "Nao foi possivel atualizar o proprietario.",
+  );
 }
 
 export async function excluirProprietario(id: string | number) {
-  const response = await fetch(`${PROPRIETARIOS_ENDPOINT}/${id}`, {
-    method: "DELETE",
-    headers: createAuthorizedHeaders(),
-  });
-
-  const data = await parseResponse(response);
-
-  if (!response.ok) {
-    throw new Error(getErrorMessage(data, "Nao foi possivel excluir o proprietario."));
-  }
-
-  return data;
+  return requestJson<unknown>(
+    `${PROPRIETARIOS_ENDPOINT}/${id}`,
+    {
+      method: "DELETE",
+      headers: createJsonHeaders(),
+    },
+    "Nao foi possivel excluir o proprietario.",
+  );
 }
 
 export async function atualizarTipoVinculoPropriedade(
@@ -209,19 +148,15 @@ export async function atualizarTipoVinculoPropriedade(
   idPropriedade: string | number,
   tipoVinculo: TipoVinculoProprietario,
 ) {
-  const response = await fetch(`${PROPRIETARIOS_ENDPOINT}/${idProprietario}/propriedades/${idPropriedade}/tipo-vinculo`, {
-    method: "PATCH",
-    headers: createAuthorizedHeaders(),
-    body: JSON.stringify({ tipoVinculo }),
-  });
-
-  const data = await parseResponse(response);
-
-  if (!response.ok) {
-    throw new Error(getErrorMessage(data, "Nao foi possivel alterar o tipo de vinculo."));
-  }
-
-  return data;
+  return requestJson<unknown>(
+    `${PROPRIETARIOS_ENDPOINT}/${idProprietario}/propriedades/${idPropriedade}/tipo-vinculo`,
+    {
+      method: "PATCH",
+      headers: createJsonHeaders(),
+      body: JSON.stringify({ tipoVinculo }),
+    },
+    "Nao foi possivel alterar o tipo de vinculo.",
+  );
 }
 
 function mapPropriedadeResumo(item: unknown): PropriedadeResumo {
@@ -262,15 +197,11 @@ function mapPropriedadeResumo(item: unknown): PropriedadeResumo {
 }
 
 export async function listarPropriedadesDoProprietario(id: string | number) {
-  const response = await fetch(`${PROPRIETARIOS_ENDPOINT}/${id}/propriedades`, {
-    headers: createAuthorizedHeaders(),
-  });
-
-  const data = await parseResponse(response);
-
-  if (!response.ok) {
-    throw new Error(getErrorMessage(data, "Nao foi possivel carregar as propriedades do proprietario."));
-  }
+  const data = await requestJson<unknown>(
+    `${PROPRIETARIOS_ENDPOINT}/${id}/propriedades`,
+    { headers: createJsonHeaders() },
+    "Nao foi possivel carregar as propriedades do proprietario.",
+  );
 
   return Array.isArray(data) ? data.map(mapPropriedadeResumo) : [];
 }

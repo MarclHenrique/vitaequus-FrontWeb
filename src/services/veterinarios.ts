@@ -1,5 +1,4 @@
-import { getAuthToken } from "../lib/auth";
-import { API_BASE_URL, getErrorMessage, parseResponse } from "./http";
+import { API_BASE_URL, createJsonHeaders, requestJson } from "./http";
 
 const VETERINARIO_ME_ENDPOINT = `${API_BASE_URL}/api/v1/veterinarios/me`;
 
@@ -28,61 +27,34 @@ export interface AlterarSenhaVeterinarioPayload {
   novaSenha: string;
 }
 
-function createBearerHeaders() {
-  const token = getAuthToken();
-
-  if (!token) {
-    throw new Error("Sessao expirada. Faca login novamente.");
-  }
-
-  return {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${token}`,
-  };
-}
-
 export async function buscarMeuPerfilVeterinario() {
-  const response = await fetch(VETERINARIO_ME_ENDPOINT, {
-    headers: createBearerHeaders(),
-  });
-
-  const data = await parseResponse(response);
-
-  if (!response.ok) {
-    throw new Error(getErrorMessage(data, "Nao foi possivel carregar o perfil do veterinario."));
-  }
-
-  return data as VeterinarioPerfil;
+  return requestJson<VeterinarioPerfil>(
+    VETERINARIO_ME_ENDPOINT,
+    { headers: createJsonHeaders() },
+    "Nao foi possivel carregar o perfil do veterinario.",
+  );
 }
 
 export async function atualizarMeuPerfilVeterinario(payload: AtualizarVeterinarioPerfilPayload) {
-  const response = await fetch(VETERINARIO_ME_ENDPOINT, {
-    method: "PUT",
-    headers: createBearerHeaders(),
-    body: JSON.stringify(payload),
-  });
-
-  const data = await parseResponse(response);
-
-  if (!response.ok) {
-    throw new Error(getErrorMessage(data, "Nao foi possivel atualizar o perfil do veterinario."));
-  }
-
-  return data as VeterinarioPerfil;
+  return requestJson<VeterinarioPerfil>(
+    VETERINARIO_ME_ENDPOINT,
+    {
+      method: "PUT",
+      headers: createJsonHeaders(),
+      body: JSON.stringify(payload),
+    },
+    "Nao foi possivel atualizar o perfil do veterinario.",
+  );
 }
 
 export async function alterarMinhaSenhaVeterinario(payload: AlterarSenhaVeterinarioPayload) {
-  const response = await fetch(`${VETERINARIO_ME_ENDPOINT}/senha`, {
-    method: "PATCH",
-    headers: createBearerHeaders(),
-    body: JSON.stringify(payload),
-  });
-
-  const data = await parseResponse(response);
-
-  if (!response.ok) {
-    throw new Error(getErrorMessage(data, "Nao foi possivel alterar a senha."));
-  }
-
-  return data;
+  return requestJson<unknown>(
+    `${VETERINARIO_ME_ENDPOINT}/senha`,
+    {
+      method: "PATCH",
+      headers: createJsonHeaders(),
+      body: JSON.stringify(payload),
+    },
+    "Nao foi possivel alterar a senha.",
+  );
 }

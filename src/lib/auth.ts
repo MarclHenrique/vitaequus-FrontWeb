@@ -130,4 +130,11 @@ export function saveAuthSession(session: AuthSession) {
 export function clearAuthSession() {
   localStorage.removeItem(AUTH_STORAGE_KEY);
   localStorage.removeItem("isAuthenticated");
+
+  try {
+    sessionStorage.removeItem(AUTH_STORAGE_KEY);
+    sessionStorage.removeItem("isAuthenticated");
+  } catch {
+    // sessionStorage may be unavailable in restricted browser contexts.
+  }
 }

@@ -1,6 +1,10 @@
-import { getAuthorizationHeader } from "../lib/auth";
+import { clearAuthSession, getAuthorizationHeader } from "../lib/auth";
+import { queryClient } from "../lib/queryClient";
 
 export const API_BASE_URL = "http://localhost:8081";
+export const SESSION_EXPIRED_MESSAGE = "Sua sessão expirou. Faça login novamente.";
+
+let isHandlingExpiredSession = false;
 
 export async function parseResponse(response: Response) {
   const contentType = response.headers.get("content-type") ?? "";
@@ -37,7 +41,8 @@ export function createJsonHeaders() {
   const authorization = getAuthorizationHeader();
 
   if (!authorization) {
-    throw new Error("Sessao expirada. Faca login novamente.");
+    handleExpiredSession();
+    throw new Error(SESSION_EXPIRED_MESSAGE);
   }
 
   return {
@@ -50,7 +55,8 @@ export function createMultipartHeaders() {
   const authorization = getAuthorizationHeader();
 
   if (!authorization) {
-    throw new Error("Sessao expirada. Faca login novamente.");
+    handleExpiredSession();
+    throw new Error(SESSION_EXPIRED_MESSAGE);
   }
 
   return {
@@ -64,11 +70,42 @@ export function cleanPayload<T extends object>(payload: T) {
   ) as T;
 }
 
+export function isUnauthorizedStatus(status: number) {
+  return status === 401 || status === 403;
+}
+
+export function handleExpiredSession() {
+  if (typeof window === "undefined" || isHandlingExpiredSession) {
+    return;
+  }
+
+  isHandlingExpiredSession = true;
+  clearAuthSession();
+  queryClient.clear();
+
+  const loginPath = "/login";
+  const isLoginRoute = window.location.pathname === loginPath;
+
+  if (isLoginRoute) {
+    isHandlingExpiredSession = false;
+    return;
+  }
+
+  const redirectUrl = new URL(loginPath, window.location.origin);
+  redirectUrl.searchParams.set("motivo", "sessao-expirada");
+  window.location.assign(redirectUrl.toString());
+}
+
 export async function requestJson<T>(input: RequestInfo | URL, init: RequestInit, fallbackError: string) {
   const response = await fetch(input, init);
   const data = await parseResponse(response);
 
   if (!response.ok) {
+    if (isUnauthorizedStatus(response.status)) {
+      handleExpiredSession();
+      throw new Error(SESSION_EXPIRED_MESSAGE);
+    }
+
     throw new Error(getErrorMessage(data, fallbackError));
   }
 

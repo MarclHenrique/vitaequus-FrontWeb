@@ -1,15 +1,19 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import LogoVitaEquus from "../../assets/logo_vitaequus.png";
 import { createAuthSession, saveAuthSession } from "../../lib/auth";
+import { SESSION_EXPIRED_MESSAGE } from "../../services/http";
 import { login as loginRequest } from "../../services/auth";
 
 export default function Login() {
+    const [searchParams] = useSearchParams();
     const [showPassword, setShowPassword] = useState(false);
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
-    const [errorMsg, setErrorMsg] = useState("");
+    const [errorMsg, setErrorMsg] = useState(
+        searchParams.get("motivo") === "sessao-expirada" ? SESSION_EXPIRED_MESSAGE : "",
+    );
     const navigate = useNavigate();
 
     const handleLogin = async (e: React.FormEvent) => {
@@ -34,8 +38,8 @@ export default function Login() {
 
             saveAuthSession(createAuthSession(data));
             navigate("/");
-        } catch (error: any) {
-            setErrorMsg(error.message || "Erro ao fazer login");
+        } catch (error: unknown) {
+            setErrorMsg(error instanceof Error ? error.message : "Erro ao fazer login");
         }
     };
 
