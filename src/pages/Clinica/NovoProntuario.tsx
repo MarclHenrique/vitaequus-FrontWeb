@@ -13,6 +13,7 @@ interface MedicacaoForm {
   id: string;
   insumoId: string;
   dose: string;
+  quantidadeAplicada: string;
   viaAdministracao: "" | ViaAdministracao;
   observacoes: string;
 }
@@ -109,6 +110,7 @@ export default function NovoProntuario() {
         id: crypto.randomUUID(),
         insumoId: "",
         dose: "",
+        quantidadeAplicada: "",
         viaAdministracao: "",
         observacoes: "",
       },
@@ -220,13 +222,14 @@ export default function NovoProntuario() {
 
                 <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Medicacao {index + 1}</h3>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
                   <Select id={`insumo-${med.id}`} label="Insumo" value={med.insumoId} onChange={(value) => updateMedicacao(med.id, "insumoId", value)} required>
                     <option value="">Selecione...</option>
                     {insumos.map((insumo) => <option key={insumo.id} value={insumo.id}>{insumo.nomeComercial}</option>)}
                   </Select>
 
                   <Input id={`dose-${med.id}`} label="Dose" value={med.dose} onChange={(value) => updateMedicacao(med.id, "dose", value)} required placeholder="Ex: 10ml" />
+                  <Input id={`quantidade-${med.id}`} label={`Quantidade aplicada${getInsumoUnidade(insumos, med.insumoId) ? ` (${getInsumoUnidade(insumos, med.insumoId)})` : ""}`} type="number" min="0.01" step="0.01" value={med.quantidadeAplicada} onChange={(value) => updateMedicacao(med.id, "quantidadeAplicada", value)} required placeholder="Ex: 10" />
 
                   <Select id={`via-${med.id}`} label="Via de Admin." value={med.viaAdministracao} onChange={(value) => updateMedicacao(med.id, "viaAdministracao", value)} required>
                     <option value="">Selecione...</option>
@@ -275,10 +278,12 @@ function buildMedicacoesPayload(medicacoes: MedicacaoForm[]): MedicacaoPayload[]
     if (!med.insumoId || !med.viaAdministracao || !med.dose.trim()) {
       throw new Error("Preencha insumo, dose e via de administracao das medicacoes adicionadas.");
     }
+    const quantidadeAplicada = requirePositiveNumber(med.quantidadeAplicada, "Informe a quantidade aplicada maior que zero nas medicacoes adicionadas.");
 
     return {
       insumoId: Number(med.insumoId),
       dose: med.dose,
+      quantidadeAplicada,
       viaAdministracao: med.viaAdministracao,
       observacoes: med.observacoes,
     };
@@ -290,11 +295,24 @@ function parseLocalDateTime(value: string) {
   return value.length === 16 ? `${value}:00` : value;
 }
 
-function Input({ id, label, value, onChange, type = "text", required = false, placeholder }: { id: string; label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; placeholder?: string }) {
+function requirePositiveNumber(value: string, message: string) {
+  const parsed = Number(value);
+  if (!value || Number.isNaN(parsed) || parsed <= 0) {
+    throw new Error(message);
+  }
+
+  return parsed;
+}
+
+function getInsumoUnidade(insumos: Insumo[], insumoId: string) {
+  return insumos.find((insumo) => String(insumo.id) === insumoId)?.unidadeMedida ?? "";
+}
+
+function Input({ id, label, value, onChange, type = "text", required = false, placeholder, min, step }: { id: string; label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; placeholder?: string; min?: string; step?: string }) {
   return (
     <div className="space-y-1.5">
       <label htmlFor={id} className="block text-sm font-semibold text-neutral-700">{label}</label>
-      <input id={id} type={type} value={value} onChange={(event) => onChange(event.target.value)} required={required} placeholder={placeholder} className={inputClass} />
+      <input id={id} type={type} min={min} step={step} value={value} onChange={(event) => onChange(event.target.value)} required={required} placeholder={placeholder} className={inputClass} />
     </div>
   );
 }

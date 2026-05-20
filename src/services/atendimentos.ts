@@ -10,6 +10,7 @@ export type ViaAdministracao = "INTRAVENOSA" | "INTRAMUSCULAR" | "ORAL" | "SUBCU
 export interface MedicacaoPayload {
   insumoId: number;
   dose: string;
+  quantidadeAplicada: number;
   viaAdministracao: ViaAdministracao;
   observacoes?: string;
 }
@@ -35,10 +36,12 @@ export interface MedicacaoAtendimento extends MedicacaoPayload {
   insumoNome?: string;
   insumoNomeComercial?: string;
   nomeComercial?: string;
+  unidadeMedida?: string;
   insumo?: {
     id?: number;
     nomeComercial?: string;
     nome?: string;
+    unidadeMedida?: string;
   } | string | null;
 }
 
