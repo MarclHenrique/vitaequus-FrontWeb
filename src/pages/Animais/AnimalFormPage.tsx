@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Camera, Save } from "lucide-react";
-import { atualizarAnimal, cadastrarAnimal, enviarFotoAnimal, obterAnimal } from "../../services/animalService";
+import { atualizarAnimal, cadastrarAnimal, enviarFotoAnimal, getAnimalPhotoUrl, obterAnimal } from "../../services/animalService";
 import { listarCuidadores, listarPropriedadesDoCuidador } from "../../services/cuidadorService";
 import { listarPropriedades, type Propriedade } from "../../services/propriedades";
 import { listarProprietarios, type Proprietario } from "../../services/proprietarios";
@@ -117,7 +117,7 @@ export default function AnimalFormPage({ mode }: { mode: "create" | "edit" }) {
           status: animal.status ?? "ATIVO",
           biografia: animal.biografia ?? "",
         });
-        if (animal.fotoUrl) setFotoPreview(animal.fotoUrl);
+        setFotoPreview(getAnimalPhotoUrl(animal));
       } catch (error) {
         if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar o animal.");
       } finally {

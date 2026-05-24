@@ -1,4 +1,4 @@
-const API_BASE_URL = "http://localhost:8081";
+import { API_BASE_URL, getErrorMessage, parseResponse } from "./http";
 
 export interface LoginPayload {
   email: string;
@@ -13,37 +13,6 @@ export interface CadastroPayload {
   email: string;
   senha: string;
   confirmar_senha: string;
-}
-
-async function parseResponse(response: Response) {
-  const contentType = response.headers.get("content-type") ?? "";
-
-  if (contentType.includes("application/json")) {
-    return response.json();
-  }
-
-  const text = await response.text();
-  return text ? { message: text } : null;
-}
-
-function getErrorMessage(data: unknown, fallback: string) {
-  if (typeof data === "string" && data.trim()) {
-    return data;
-  }
-
-  if (data && typeof data === "object") {
-    const possibleKeys = ["message", "mensagem", "error", "erro"] as const;
-    const record = data as Record<string, unknown>;
-
-    for (const key of possibleKeys) {
-      const value = record[key];
-      if (typeof value === "string" && value.trim()) {
-        return value;
-      }
-    }
-  }
-
-  return fallback;
 }
 
 export async function login(payload: LoginPayload) {

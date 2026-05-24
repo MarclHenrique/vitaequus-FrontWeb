@@ -1,7 +1,7 @@
 import { clearAuthSession, getAuthorizationHeader } from "../lib/auth";
 import { queryClient } from "../lib/queryClient";
 
-export const API_BASE_URL = "http://localhost:8081";
+export const API_BASE_URL = import.meta.env.VITE_API_URL;
 export const SESSION_EXPIRED_MESSAGE = "Sua sessão expirou. Faça login novamente.";
 
 let isHandlingExpiredSession = false;
