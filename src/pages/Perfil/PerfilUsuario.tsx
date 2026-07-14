@@ -56,12 +56,12 @@ function valueFrom(record: VeterinarioPerfil, keys: Array<keyof VeterinarioPerfi
 
 function mapPerfilToForm(perfil: VeterinarioPerfil): PerfilForm {
   return {
-    nome: valueFrom(perfil, ["nome"]),
-    registroProfissional: valueFrom(perfil, ["registroProfissional", "registro_profissional"]),
-    telefone: valueFrom(perfil, ["telefone"]),
-    email: valueFrom(perfil, ["email"]),
-    baseCidade: valueFrom(perfil, ["baseCidade", "base_cidade"]),
-    role: valueFrom(perfil, ["role", "tipo"]),
+    nome: valueFrom(perfil, ["nome", "nomeCompleto", "nome_completo", "name", "fullName", "full_name"]),
+    registroProfissional: valueFrom(perfil, ["registroProfissional", "registro_profissional", "crmv", "registro"]),
+    telefone: valueFrom(perfil, ["telefone", "phone", "celular"]),
+    email: valueFrom(perfil, ["email", "username", "login"]),
+    baseCidade: valueFrom(perfil, ["baseCidade", "base_cidade", "cidade", "city"]),
+    role: valueFrom(perfil, ["role", "tipo", "authority"]),
   };
 }
 

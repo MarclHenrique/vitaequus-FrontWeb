@@ -11,10 +11,16 @@ export interface AuthUser {
   id?: string | number;
   veterinarioId?: string | number;
   nome?: string;
+  nomeCompleto?: string;
+  name?: string;
+  fullName?: string;
   email?: string;
   tipo?: string;
+  role?: string;
+  registroProfissional?: string;
   registro_profissional?: string;
   telefone?: string;
+  baseCidade?: string;
   base_cidade?: string;
   [key: string]: unknown;
 }
@@ -23,53 +29,112 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+function getString(record: Record<string, unknown>, keys: string[]) {
+  for (const key of keys) {
+    const value = record[key];
+
+    if (typeof value === "string" && value.trim()) {
+      return value;
+    }
+  }
+
+  return undefined;
+}
+
+function getId(record: Record<string, unknown>, keys: string[]) {
+  for (const key of keys) {
+    const value = record[key];
+
+    if (typeof value === "string" || typeof value === "number") {
+      return value;
+    }
+  }
+
+  return undefined;
+}
+
+function findNestedUserRecord(record: Record<string, unknown>): Record<string, unknown> | undefined {
+  const userKeys = ["user", "usuario", "veterinario", "perfil", "profile", "data"] as const;
+
+  for (const key of userKeys) {
+    const value = record[key];
+
+    if (!isRecord(value)) {
+      continue;
+    }
+
+    if (getString(value, ["nome", "nomeCompleto", "nome_completo", "name", "fullName", "full_name", "email"])) {
+      return value;
+    }
+
+    const nested = findNestedUserRecord(value);
+    if (nested) {
+      return nested;
+    }
+  }
+
+  return undefined;
+}
+
+function findFirstString(value: unknown, keys: string[], depth = 0): string | undefined {
+  if (!isRecord(value) || depth > 3) {
+    return undefined;
+  }
+
+  const direct = getString(value, keys);
+  if (direct) {
+    return direct;
+  }
+
+  for (const nestedValue of Object.values(value)) {
+    const nested = findFirstString(nestedValue, keys, depth + 1);
+    if (nested) {
+      return nested;
+    }
+  }
+
+  return undefined;
+}
+
+export function normalizeAuthUser(value: unknown, fallbackUser?: AuthUser): AuthUser | undefined {
+  if (!isRecord(value)) {
+    return fallbackUser;
+  }
+
+  const nestedUser = findNestedUserRecord(value);
+  const source = nestedUser ? { ...value, ...nestedUser } : value;
+  const normalized: AuthUser = {
+    ...fallbackUser,
+    ...source,
+    id: getId(source, ["id", "veterinarioId", "veterinario_id"]) ?? fallbackUser?.id,
+    veterinarioId: getId(source, ["veterinarioId", "veterinario_id", "id"]) ?? fallbackUser?.veterinarioId,
+    nome: getString(source, ["nome", "nomeCompleto", "nome_completo", "name", "fullName", "full_name"]) ?? fallbackUser?.nome,
+    email: getString(source, ["email", "username", "login"]) ?? fallbackUser?.email,
+    tipo: getString(source, ["tipo", "role", "perfil", "authority"]) ?? fallbackUser?.tipo,
+    registro_profissional:
+      getString(source, ["registro_profissional", "registroProfissional", "crmv", "registro"]) ??
+      fallbackUser?.registro_profissional,
+    telefone: getString(source, ["telefone", "phone", "celular"]) ?? fallbackUser?.telefone,
+    base_cidade: getString(source, ["base_cidade", "baseCidade", "cidade", "city"]) ?? fallbackUser?.base_cidade,
+  };
+
+  return Object.values(normalized).some((item) => item !== undefined) ? normalized : fallbackUser;
+}
+
 export function createAuthSession(response: unknown, fallbackUser?: AuthUser): AuthSession {
   if (!isRecord(response)) {
     return { isAuthenticated: true, user: fallbackUser };
   }
 
   const tokenKeys = ["token", "accessToken", "access_token", "jwt"] as const;
-  const userKeys = ["user", "usuario", "data"] as const;
-  const tokenTypeKeys = ["tipo", "tokenType", "token_type"] as const;
+  const tokenTypeKeys = ["tokenType", "token_type", "tipoToken"] as const;
 
-  const token = tokenKeys
-    .map((key) => response[key])
-    .find((value): value is string => typeof value === "string" && value.trim().length > 0);
-
-  const nestedUser = userKeys
-    .map((key) => response[key])
-    .find((value) => value !== undefined);
-
-  const tokenType = tokenTypeKeys
-    .map((key) => response[key])
-    .find((value): value is string => typeof value === "string" && value.trim().length > 0);
-
-  const directUser: AuthUser = {
-    id:
-      typeof response.veterinarioId === "string" || typeof response.veterinarioId === "number"
-        ? response.veterinarioId
-        : fallbackUser?.id,
-    veterinarioId:
-      typeof response.veterinarioId === "string" || typeof response.veterinarioId === "number"
-        ? response.veterinarioId
-        : fallbackUser?.veterinarioId,
-    nome: typeof response.nome === "string" ? response.nome : fallbackUser?.nome,
-    email: typeof response.email === "string" ? response.email : fallbackUser?.email,
-    tipo: tokenType ?? fallbackUser?.tipo,
-    registro_profissional:
-      typeof response.registro_profissional === "string"
-        ? response.registro_profissional
-        : fallbackUser?.registro_profissional,
-    telefone: typeof response.telefone === "string" ? response.telefone : fallbackUser?.telefone,
-    base_cidade: typeof response.base_cidade === "string" ? response.base_cidade : fallbackUser?.base_cidade,
-  };
-
-  const hasDirectUserData = Object.values(directUser).some((value) => value !== undefined);
-  const resolvedUser = isRecord(nestedUser)
-    ? ({ ...fallbackUser, ...nestedUser } as AuthUser)
-    : hasDirectUserData
-      ? directUser
-      : fallbackUser;
+  const token = findFirstString(response, [...tokenKeys]);
+  const directTipo = getString(response, ["tipo"]);
+  const tokenType =
+    findFirstString(response, [...tokenTypeKeys]) ??
+    (directTipo && ["bearer", "basic"].includes(directTipo.toLowerCase()) ? directTipo : undefined);
+  const resolvedUser = normalizeAuthUser(response, fallbackUser);
 
   return {
     isAuthenticated: true,
@@ -101,7 +166,7 @@ export function getLoggedUser(): AuthUser | null {
     return null;
   }
 
-  return user as AuthUser;
+  return normalizeAuthUser(user) ?? null;
 }
 
 export function getAuthToken(): string | null {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
 import {
     LayoutGrid,
@@ -11,7 +11,8 @@ import {
 } from "lucide-react";
 import { GiHorseshoe } from "react-icons/gi";
 import LogoVitaEquus from "../../assets/logo_vitaequus.png";
-import { getLoggedUser } from "../../lib/auth";
+import { getAuthSession, getLoggedUser, saveAuthSession, type AuthUser } from "../../lib/auth";
+import { buscarMeuPerfilVeterinario } from "../../services/veterinarios";
 
 interface NavItem {
     to: string;
@@ -50,8 +51,47 @@ const NAV_ITEMS: NavItem[] = [
 
 export default function MainLayout() {
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [loggedUser, setLoggedUser] = useState<AuthUser | null>(() => getLoggedUser());
     const navigate = useNavigate();
-    const loggedUser = getLoggedUser();
+
+    useEffect(() => {
+        let isMounted = true;
+
+        async function carregarUsuarioLogado() {
+            try {
+                const perfil = await buscarMeuPerfilVeterinario();
+                if (!isMounted) return;
+
+                const updatedUser: AuthUser = {
+                    ...(getLoggedUser() ?? {}),
+                    nome: perfil.nome,
+                    email: perfil.email,
+                    registro_profissional: perfil.registroProfissional ?? perfil.registro_profissional,
+                    telefone: perfil.telefone,
+                    base_cidade: perfil.baseCidade ?? perfil.base_cidade,
+                    tipo: perfil.role ?? perfil.tipo,
+                };
+
+                setLoggedUser(updatedUser);
+
+                const session = getAuthSession();
+                if (session) {
+                    saveAuthSession({ ...session, user: updatedUser });
+                }
+            } catch {
+                if (isMounted) {
+                    setLoggedUser(getLoggedUser());
+                }
+            }
+        }
+
+        void carregarUsuarioLogado();
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
     const displayName = typeof loggedUser?.nome === "string" ? loggedUser.nome : "Veterinario";
     const displayRole = typeof loggedUser?.email === "string" ? loggedUser.email : "Usuario autenticado";
     const initials =
