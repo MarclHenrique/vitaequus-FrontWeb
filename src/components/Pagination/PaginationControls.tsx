@@ -29,7 +29,7 @@ export default function PaginationControls<T>({
           Anterior
         </button>
         <button type="button" onClick={() => onPageChange(Math.min(total - 1, page.number + 1))} disabled={page.last} className="rounded-lg border border-neutral-200 px-3 py-1.5 font-semibold transition hover:bg-neutral-50 disabled:opacity-50">
-          Proxima
+          Próxima
         </button>
       </div>
     </div>

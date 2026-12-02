@@ -15,7 +15,7 @@ interface MedicacaoForm {
   dose: string;
   quantidadeAplicada: string;
   viaAdministracao: "" | ViaAdministracao;
-  observacoes: string;
+  observações: string;
 }
 
 interface ProntuarioForm {
@@ -243,13 +243,13 @@ export default function NovoProntuario() {
 
             {medicacoes.length === 0 && (
               <div className="rounded-lg border-2 border-dashed border-neutral-200 py-6 text-center text-sm text-neutral-500">
-                Nenhuma medicacao aplicada registrada neste atendimento.
+                Nenhuma medicação aplicada registrada neste atendimento.
               </div>
             )}
 
             <button type="button" onClick={handleAddMedicacao} className="inline-flex w-full items-center justify-center gap-2 rounded-lg border-2 border-dashed border-brand-blue/30 bg-brand-blue/5 px-5 py-3 text-sm font-semibold text-brand-blue transition-colors hover:border-brand-blue/50 hover:bg-brand-blue/10">
               <Plus className="h-4 w-4" />
-              Adicionar Medicacao
+              Adicionar Medicação
             </button>
           </div>
         </div>

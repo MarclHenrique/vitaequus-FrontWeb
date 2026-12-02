@@ -10,7 +10,7 @@ import type { AnimalRequest, CategoriaAnimal, Cuidador, CuidadorPropriedade, Rac
 import { formatCategoria, formatSexo, formatStatusAnimal } from "../../utils/formatters";
 
 interface AnimalFormState {
-  identificacao: string;
+  identificação: string;
   nome: string;
   categoria: CategoriaAnimal | "";
   sexo: SexoAnimal | "";

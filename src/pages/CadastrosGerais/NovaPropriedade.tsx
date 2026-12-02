@@ -13,7 +13,7 @@ import { cadastrarPropriedade, type TipoPropriedade } from "../../services/propr
 interface PropriedadeForm {
   nome: string;
   tipoPropriedade: "" | TipoPropriedade;
-  endereco: string;
+  endereço: string;
   cidade: string;
   estado: string;
   celular: string;
@@ -180,7 +180,7 @@ export default function NovaPropriedade() {
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label htmlFor="proprietarioId" className="block text-sm font-semibold text-neutral-700">
-                Proprietario
+                Proprietário
               </label>
               <select
                 id="proprietarioId"
@@ -200,7 +200,7 @@ export default function NovaPropriedade() {
             </div>
             <div className="space-y-1.5">
               <label htmlFor="tipoVinculo" className="block text-sm font-semibold text-neutral-700">
-                Tipo de Vinculo
+                Tipo de Vínculo
               </label>
               <select
                 id="tipoVinculo"
@@ -222,7 +222,7 @@ export default function NovaPropriedade() {
           <h2 className="text-lg font-semibold text-brand-blue">Localização</h2>
           <div className="space-y-1.5">
             <label htmlFor="endereco" className="block text-sm font-semibold text-neutral-700">
-              Endereco
+              Endereço
             </label>
             <input
               id="endereco"

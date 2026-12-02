@@ -51,7 +51,7 @@ export default function Login() {
 
                     <div className="space-y-1">
                         <h1 className="text-2xl font-bold text-brand-blue sm:text-3xl">
-                            Faca seu login
+                            Faça seu login
                         </h1>
                         <p className="text-sm text-neutral-500">
                             Insira suas credenciais para acessar o sistema.
@@ -166,7 +166,7 @@ export default function Login() {
                             "A excelência no cuidado equino começa com a precisão dos dados diários."
                         </p>
                         <footer className="text-sm text-white/80">
-                            Dr. Carlos, Diretor Veterinario
+                            Dr. Carlos, Diretor Veterinário
                         </footer>
                     </blockquote>
                 </div>

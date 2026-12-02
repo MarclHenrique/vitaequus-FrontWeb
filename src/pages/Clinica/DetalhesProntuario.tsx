@@ -168,7 +168,7 @@ export default function DetalhesProntuario() {
         </div>
         <button type="button" onClick={handlePrint} className="inline-flex items-center gap-2 rounded-lg border-2 border-brand-blue px-4 py-2 text-sm font-semibold text-brand-blue transition hover:bg-brand-blue/5 print:hidden">
           <Printer className="h-4 w-4" />
-          Imprimir Prontuario
+          Imprimir Prontuário
         </button>
       </div>
 

@@ -16,7 +16,7 @@ interface DiagnosticoForm {
   dataDiagnosticoInicial: string;
   resultado: "" | ResultadoGestacao;
   dataPrevisaoParto: string;
-  observacoes: string;
+  observações: string;
 }
 
 const INITIAL_FORM: DiagnosticoForm = {

@@ -23,7 +23,7 @@ interface ExameForm {
   edemaUterino: "" | EdemaUterino;
   corpoLuteo: "" | CorpoLuteo;
   insumoId: string;
-  observacoes: string;
+  observações: string;
 }
 
 const INITIAL_FORM: ExameForm = {

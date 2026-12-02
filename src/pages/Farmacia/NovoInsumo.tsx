@@ -21,7 +21,7 @@ interface InsumoForm {
   estoqueMinimo: string;
   dataValidade: string;
   fornecedorId: string;
-  observacoes: string;
+  observações: string;
 }
 
 const INITIAL_STATE: InsumoForm = {

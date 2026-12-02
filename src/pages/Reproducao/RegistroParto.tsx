@@ -30,19 +30,19 @@ interface PartoForm {
   dataHora: string;
   tipoParto: "" | TipoParto;
   resultadoParto: "" | ResultadoParto;
-  intercorrencias: string;
-  observacoes: string;
+  intercorrências: string;
+  observações: string;
 }
 
 interface PotroForm {
   nome: string;
-  identificacao: string;
+  identificação: string;
   sexo: "" | SexoPotro;
   pelagemInicial: string;
   pesoNascimento: string;
   resultado: "" | ResultadoPotro;
   condicaoNeonato: "" | CondicaoNeonato;
-  observacoes: string;
+  observações: string;
 }
 
 const INITIAL_PARTO_FORM: PartoForm = {

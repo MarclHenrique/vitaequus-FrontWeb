@@ -217,14 +217,14 @@ export default function CadastroVeterinario() {
 
                 <div className="flex items-center justify-between pt-2">
                   <Link to="/login" className="text-sm font-medium text-brand-blue transition-colors hover:text-brand-blue/80">
-                    Ja tenho conta
+                    Já tenho conta
                   </Link>
                   <button
                     type="button"
                     onClick={handleNextStep}
                     className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-blue/90 active:scale-[0.98]"
                   >
-                    Proximo Passo
+                    Próximo Passo
                     <ArrowRight className="h-4 w-4" />
                   </button>
                 </div>
@@ -325,7 +325,7 @@ export default function CadastroVeterinario() {
           <p className="text-center text-sm text-neutral-500">
             Ja tem uma conta?{" "}
             <Link to="/login" className="font-medium text-brand-blue transition-colors hover:text-brand-blue/80">
-              Faca login
+              Faça login
             </Link>
           </p>
         </div>

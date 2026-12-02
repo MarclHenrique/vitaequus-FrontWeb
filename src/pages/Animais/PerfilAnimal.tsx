@@ -243,7 +243,7 @@ export default function PerfilAnimal() {
             <div className="mt-4 flex justify-end">
               <button type="submit" disabled={isSaving} className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-70">
                 <Save className="h-4 w-4" />
-                Salvar Movimentacao
+                Salvar Movimentação
               </button>
             </div>
           </form>

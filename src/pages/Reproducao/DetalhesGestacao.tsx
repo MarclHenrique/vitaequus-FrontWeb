@@ -145,7 +145,7 @@ export default function DetalhesGestacao() {
               {checkups.length === 0 && (
                 <tr>
                   <td colSpan={5} className="px-6 py-12 text-center text-sm text-neutral-400">
-                    Nenhum check-up registrado para esta gestacao.
+                    Nenhum check-up registrado para esta gestação.
                   </td>
                 </tr>
               )}

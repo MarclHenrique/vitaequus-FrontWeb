@@ -150,7 +150,7 @@ export default function EditarProprietario() {
           <div className="border-b border-neutral-100 p-6">
             {isLoading && (
               <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">
-                Carregando dados do proprietario...
+                Carregando dados do proprietário...
               </div>
             )}
             {errorMsg && (
@@ -168,7 +168,7 @@ export default function EditarProprietario() {
           <h2 className="text-lg font-semibold text-brand-blue">Dados Principais</h2>
           <div className="space-y-1.5">
             <label htmlFor="nome" className="block text-sm font-semibold text-neutral-700">
-              Nome Completo / Razao Social
+              Nome Completo / Razão Social
             </label>
             <input
               id="nome"
@@ -201,7 +201,7 @@ export default function EditarProprietario() {
             </div>
             <div className="space-y-1.5">
               <label htmlFor="nrDocumento" className="block text-sm font-semibold text-neutral-700">
-                Numero do Documento
+                Número do Documento
               </label>
               <input
                 id="nrDocumento"

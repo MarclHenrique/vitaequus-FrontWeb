@@ -37,7 +37,7 @@ export default function NovoProprietario() {
 
     try {
       const proprietario = await cadastrarProprietario(form);
-      salvarProprietarioRecente(proprietario);
+      salvarProprietarioRecente(proprietário);
       setSuccessMsg("Proprietário cadastrado com sucesso.");
       window.setTimeout(() => navigate("/cadastros"), 1200);
     } catch (error) {
@@ -84,7 +84,7 @@ export default function NovoProprietario() {
           <h2 className="text-lg font-semibold text-brand-blue">Dados Principais</h2>
           <div className="space-y-1.5">
             <label htmlFor="nome" className="block text-sm font-semibold text-neutral-700">
-              Nome Completo / Razao Social
+              Nome Completo / Razão Social
             </label>
             <input
               id="nome"
@@ -115,7 +115,7 @@ export default function NovoProprietario() {
             </div>
             <div className="space-y-1.5">
               <label htmlFor="nrDocumento" className="block text-sm font-semibold text-neutral-700">
-                Numero do Documento
+                Número do Documento
               </label>
               <input
                 id="nrDocumento"
