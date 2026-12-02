@@ -88,7 +88,7 @@ export default function NovoProntuario() {
           setInsumos(insumosData);
         }
       } catch (error) {
-        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar os dados auxiliares.");
+        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Não foi possível carregar os dados auxiliares.");
       } finally {
         if (isMounted) setIsLoading(false);
       }
@@ -146,7 +146,7 @@ export default function NovoProntuario() {
       setSuccessMsg("Atendimento cadastrado com sucesso.");
       window.setTimeout(() => navigate(`/clinico/${atendimento.id}`), 900);
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel salvar o atendimento.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível salvar o atendimento.");
     } finally {
       setIsSaving(false);
     }
@@ -160,8 +160,8 @@ export default function NovoProntuario() {
       </button>
 
       <div>
-        <h1 className="text-2xl font-bold text-brand-blue">Novo Prontuario Clinico</h1>
-        <p className="mt-1 text-sm text-neutral-500">Registro de anamnese, diagnostico, conduta e medicacoes aplicadas.</p>
+        <h1 className="text-2xl font-bold text-brand-blue">Novo Prontuário Clínico</h1>
+        <p className="mt-1 text-sm text-neutral-500">Registro de anamnese, diagnóstico, conduta e medicações aplicadas.</p>
       </div>
 
       {(successMsg || errorMsg || isLoading) && (
@@ -174,7 +174,7 @@ export default function NovoProntuario() {
 
       <form onSubmit={handleSubmit} className="mx-auto max-w-4xl rounded-xl border border-neutral-200 bg-white shadow-sm">
         <div className="space-y-5 border-b border-neutral-100 p-6">
-          <h2 className="text-lg font-semibold text-brand-blue">Identificacao</h2>
+          <h2 className="text-lg font-semibold text-brand-blue">Identificação</h2>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <Select id="animal" label="Paciente / Animal" value={form.animalId} onChange={(value) => updateForm("animalId", value)} required disabled={isLoading}>
@@ -188,8 +188,8 @@ export default function NovoProntuario() {
             </Select>
 
             <div className="space-y-1.5">
-              <label htmlFor="veterinario" className="block text-sm font-semibold text-neutral-700">Veterinario Responsavel</label>
-              <input id="veterinario" type="text" value={usuarioLogado?.nome ?? usuarioLogado?.email ?? "Usuario logado"} disabled className="w-full cursor-not-allowed rounded-lg border border-gray-200 bg-gray-100 px-4 py-2.5 text-sm text-gray-500 outline-none" />
+              <label htmlFor="veterinario" className="block text-sm font-semibold text-neutral-700">Veterinário Responsável</label>
+              <input id="veterinario" type="text" value={usuarioLogado?.nome ?? usuarioLogado?.email ?? "Usuário logado"} disabled className="w-full cursor-not-allowed rounded-lg border border-gray-200 bg-gray-100 px-4 py-2.5 text-sm text-gray-500 outline-none" />
             </div>
 
             <Input id="dataHora" label="Data e Hora" type="datetime-local" value={form.dataHora} onChange={(value) => updateForm("dataHora", value)} required />
@@ -197,26 +197,26 @@ export default function NovoProntuario() {
         </div>
 
         <div className="space-y-5 border-b border-neutral-100 p-6">
-          <h2 className="text-lg font-semibold text-brand-blue">Dados Clinicos</h2>
+          <h2 className="text-lg font-semibold text-brand-blue">Dados Clínicos</h2>
           <Select id="tipoAtendimento" label="Tipo de Atendimento" value={form.tipoAtendimento} onChange={(value) => updateForm("tipoAtendimento", value)} required>
             <option value="">Selecione...</option>
             {TIPOS.map((tipo) => <option key={tipo.value} value={tipo.value}>{tipo.label}</option>)}
           </Select>
 
           <Textarea id="queixaPrincipal" label="Queixa Principal" value={form.queixaPrincipal} onChange={(value) => updateForm("queixaPrincipal", value)} rows={3} required />
-          <Textarea id="diagnosticoPresuntivo" label="Diagnostico Presuntivo" value={form.diagnosticoPresuntivo} onChange={(value) => updateForm("diagnosticoPresuntivo", value)} rows={2} />
+          <Textarea id="diagnosticoPresuntivo" label="Diagnóstico Presuntivo" value={form.diagnosticoPresuntivo} onChange={(value) => updateForm("diagnosticoPresuntivo", value)} rows={2} />
           <Textarea id="conduta" label="Conduta" value={form.conduta} onChange={(value) => updateForm("conduta", value)} rows={2} />
         </div>
 
         <div className="space-y-5 border-b border-neutral-100 p-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-brand-blue">Medicacoes Aplicadas</h2>
+            <h2 className="text-lg font-semibold text-brand-blue">Medicações Aplicadas</h2>
           </div>
 
           <div className="space-y-4">
             {medicacoes.map((med, index) => (
               <div key={med.id} className="relative rounded-lg border border-neutral-200 bg-neutral-50/50 p-4">
-                <button type="button" onClick={() => handleRemoveMedicacao(med.id)} className="absolute -right-3 -top-3 flex h-7 w-7 items-center justify-center rounded-full border border-red-200 bg-white text-red-500 shadow-sm transition hover:bg-red-50 hover:text-red-600" title="Remover medicacao" aria-label="Remover medicacao">
+                <button type="button" onClick={() => handleRemoveMedicacao(med.id)} className="absolute -right-3 -top-3 flex h-7 w-7 items-center justify-center rounded-full border border-red-200 bg-white text-red-500 shadow-sm transition hover:bg-red-50 hover:text-red-600" title="Remover medicação" aria-label="Remover medicação">
                   <Trash2 className="h-4 w-4" />
                 </button>
 
@@ -236,7 +236,7 @@ export default function NovoProntuario() {
                     {VIAS.map((via) => <option key={via.value} value={via.value}>{via.label}</option>)}
                   </Select>
 
-                  <Input id={`obs-${med.id}`} label="Observacoes" value={med.observacoes} onChange={(value) => updateMedicacao(med.id, "observacoes", value)} placeholder="Ex: Diluido" />
+                  <Input id={`obs-${med.id}`} label="Observações" value={med.observacoes} onChange={(value) => updateMedicacao(med.id, "observacoes", value)} placeholder="Ex: Diluido" />
                 </div>
               </div>
             ))}
@@ -260,7 +260,7 @@ export default function NovoProntuario() {
           </button>
           <button type="submit" disabled={isSaving || isLoading} className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-blue/90 disabled:opacity-70">
             <Save className="h-4 w-4" />
-            {isSaving ? "Salvando..." : "Salvar Prontuario"}
+            {isSaving ? "Salvando..." : "Salvar Prontuário"}
           </button>
         </div>
       </form>
@@ -276,9 +276,9 @@ function requireTipo(value: "" | TipoAtendimento): TipoAtendimento {
 function buildMedicacoesPayload(medicacoes: MedicacaoForm[]): MedicacaoPayload[] {
   return medicacoes.map((med) => {
     if (!med.insumoId || !med.viaAdministracao || !med.dose.trim()) {
-      throw new Error("Preencha insumo, dose e via de administracao das medicacoes adicionadas.");
+      throw new Error("Preencha insumo, dose e via de administração das medicações adicionadas.");
     }
-    const quantidadeAplicada = requirePositiveNumber(med.quantidadeAplicada, "Informe a quantidade aplicada maior que zero nas medicacoes adicionadas.");
+    const quantidadeAplicada = requirePositiveNumber(med.quantidadeAplicada, "Informe a quantidade aplicada maior que zero nas medicações adicionadas.");
 
     return {
       insumoId: Number(med.insumoId),

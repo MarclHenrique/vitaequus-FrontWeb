@@ -81,7 +81,7 @@ export default function AnimalFormPage({ mode }: { mode: "create" | "edit" }) {
         setCuidadores(cuidadoresData);
         setVinculos(vinculosData.filter((vinculo) => vinculo.status !== 1));
       } catch (error) {
-        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar os dados auxiliares.");
+        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Não foi possível carregar os dados auxiliares.");
       }
     }
 
@@ -119,7 +119,7 @@ export default function AnimalFormPage({ mode }: { mode: "create" | "edit" }) {
         });
         setFotoPreview(getAnimalPhotoUrl(animal));
       } catch (error) {
-        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar o animal.");
+        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Não foi possível carregar o animal.");
       } finally {
         if (isMounted) setIsLoading(false);
       }
@@ -191,7 +191,7 @@ export default function AnimalFormPage({ mode }: { mode: "create" | "edit" }) {
       setSuccessMsg(mode === "edit" ? "Animal atualizado com sucesso." : "Animal cadastrado com sucesso.");
       window.setTimeout(() => navigate(mode === "edit" ? `/plantel/${animal.id}` : "/plantel"), 900);
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel salvar o animal.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível salvar o animal.");
     } finally {
       setIsSaving(false);
     }
@@ -225,15 +225,15 @@ export default function AnimalFormPage({ mode }: { mode: "create" | "edit" }) {
           </label>
         </div>
 
-        <Section title="Identificacao Basica">
+        <Section title="Identificação Básica">
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
             <Field label="Nome do Animal" value={form.nome} onChange={(value) => update("nome", value)} required />
-            <Field label="Identificacao" value={form.identificacao} onChange={(value) => update("identificacao", value)} required />
+            <Field label="Identificação" value={form.identificacao} onChange={(value) => update("identificacao", value)} required />
             <Field label="Data de Nascimento" type="date" value={form.dataNascimento} onChange={(value) => update("dataNascimento", value)} required />
           </div>
         </Section>
 
-        <Section title="Caracteristicas">
+        <Section title="Características">
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-4">
             <Select label="Categoria" value={form.categoria} onChange={(value) => update("categoria", value)} required>
               <option value="">Selecione...</option>
@@ -244,7 +244,7 @@ export default function AnimalFormPage({ mode }: { mode: "create" | "edit" }) {
               <option value="M">{formatSexo("M")}</option>
               <option value="F">{formatSexo("F")}</option>
             </Select>
-            <Select label="Raca" value={form.racaId} onChange={(value) => update("racaId", value)} required>
+            <Select label="Raça" value={form.racaId} onChange={(value) => update("racaId", value)} required>
               <option value="">Selecione...</option>
               {racas.map((raca) => <option key={raca.id} value={raca.id}>{raca.nome}</option>)}
             </Select>
@@ -252,17 +252,17 @@ export default function AnimalFormPage({ mode }: { mode: "create" | "edit" }) {
           </div>
         </Section>
 
-        <Section title="Propriedade e Responsaveis">
+        <Section title="Propriedade e Responsáveis">
           <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
             <Select label="Propriedade Atual" value={form.propriedadeId} onChange={(value) => update("propriedadeId", value)} required>
               <option value="">Selecione...</option>
               {propriedades.map((propriedade) => <option key={propriedade.id} value={propriedade.id}>{propriedade.nome}</option>)}
             </Select>
-            <Select label="Proprietario" value={form.proprietarioId} onChange={(value) => update("proprietarioId", value)} required>
+            <Select label="Proprietário" value={form.proprietarioId} onChange={(value) => update("proprietarioId", value)} required>
               <option value="">Selecione...</option>
               {proprietarios.map((proprietario) => <option key={proprietario.id} value={proprietario.id}>{proprietario.nome}</option>)}
             </Select>
-            <Select label="Cuidador / Vinculo" value={form.cuidadorPropriedadeId} onChange={(value) => update("cuidadorPropriedadeId", value)}>
+            <Select label="Cuidador / Vínculo" value={form.cuidadorPropriedadeId} onChange={(value) => update("cuidadorPropriedadeId", value)}>
               <option value="">Sem cuidador vinculado</option>
               {vinculosDisponiveis.map((vinculo) => <option key={vinculo.id} value={vinculo.id}>{getVinculoLabel(vinculo, cuidadores)}</option>)}
             </Select>
@@ -310,7 +310,7 @@ async function carregarVinculos(cuidadores: Cuidador[]) {
 
 function validateAnimal(form: AnimalFormState) {
   if (form.categoria === "GARANHAO" && form.sexo !== "M") return "Garanhao exige sexo M.";
-  if ((form.categoria === "EGUA" || form.categoria === "RECEPTORA") && form.sexo !== "F") return "Egua e Receptora exigem sexo F.";
+  if ((form.categoria === "EGUA" || form.categoria === "RECEPTORA") && form.sexo !== "F") return "Égua e Receptora exigem sexo F.";
   return "";
 }
 

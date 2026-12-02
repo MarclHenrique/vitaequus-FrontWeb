@@ -21,12 +21,12 @@ export default function Login() {
         setErrorMsg("");
 
         if (!email.includes("@")) {
-            setErrorMsg("Por favor, insira um e-mail valido.");
+            setErrorMsg("Por favor, insira um e-mail válido.");
             return;
         }
 
         if (password.trim() === "") {
-            setErrorMsg("A senha nao pode estar vazia.");
+            setErrorMsg("A senha não pode estar vazia.");
             return;
         }
 
@@ -163,7 +163,7 @@ export default function Login() {
                 <div className="relative z-10 p-10 lg:p-14">
                     <blockquote className="space-y-3">
                         <p className="text-xl font-bold leading-snug text-white lg:text-2xl">
-                            "A excelencia no cuidado equino comeca com a precisao dos dados diarios."
+                            "A excelência no cuidado equino começa com a precisão dos dados diários."
                         </p>
                         <footer className="text-sm text-white/80">
                             Dr. Carlos, Diretor Veterinario

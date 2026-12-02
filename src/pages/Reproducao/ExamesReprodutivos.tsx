@@ -43,7 +43,7 @@ export default function ExamesReprodutivos() {
         setPropriedades(propriedadesData);
         setInsumos(insumosData);
       } catch (error) {
-        setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar os filtros.");
+        setErrorMsg(error instanceof Error ? error.message : "Não foi possível carregar os filtros.");
       }
     }
 
@@ -98,7 +98,7 @@ export default function ExamesReprodutivos() {
       <div className="grid gap-3 border-b border-neutral-100 p-6 md:grid-cols-2 xl:grid-cols-[1fr_auto_auto_auto_auto] xl:items-center">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-          <input type="text" value={busca} onChange={(event) => { setBusca(event.target.value); setPage(0); }} placeholder="Buscar por animal, propriedade, insumo ou observacao..." className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
+          <input type="text" value={busca} onChange={(event) => { setBusca(event.target.value); setPage(0); }} placeholder="Buscar por animal, propriedade, insumo ou observação..." className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
         </div>
 
         <select value={animalId} onChange={(event) => { setAnimalId(event.target.value); setPage(0); }} className={inputClass}>
@@ -118,7 +118,7 @@ export default function ExamesReprodutivos() {
       {(errorMsg || isLoading) && (
         <div className="space-y-2 border-b border-neutral-100 p-6">
           {isLoading && <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">Carregando exames...</div>}
-          {(errorMsg || examesQuery.error) && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{errorMsg || (examesQuery.error instanceof Error ? examesQuery.error.message : "Nao foi possivel carregar os exames reprodutivos.")}</div>}
+          {(errorMsg || examesQuery.error) && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{errorMsg || (examesQuery.error instanceof Error ? examesQuery.error.message : "Não foi possível carregar os exames reprodutivos.")}</div>}
         </div>
       )}
 
@@ -129,12 +129,12 @@ export default function ExamesReprodutivos() {
               <th className="px-6 py-3">Data</th>
               <th className="px-6 py-3">Animal</th>
               <th className="px-6 py-3">Propriedade</th>
-              <th className="px-6 py-3">Diametro</th>
+              <th className="px-6 py-3">Diâmetro</th>
               <th className="px-6 py-3">Edema</th>
-              <th className="px-6 py-3">Corpo Luteo</th>
+              <th className="px-6 py-3">Corpo Lúteo</th>
               <th className="px-6 py-3">Insumo</th>
-              <th className="px-6 py-3">Observacoes</th>
-              <th className="px-6 py-3 text-right">Acoes</th>
+              <th className="px-6 py-3">Observações</th>
+              <th className="px-6 py-3 text-right">Ações</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-100">
@@ -179,7 +179,7 @@ function getAnimalNome(exame: ExameReprodutivo) {
   if (exame.animalNome) return exame.animalNome;
   if (typeof exame.animal === "string") return exame.animal;
   if (typeof exame.animal === "object" && exame.animal?.nome) return exame.animal.nome;
-  return exame.animalId ? `Animal #${exame.animalId}` : "Nao informado";
+  return exame.animalId ? `Animal #${exame.animalId}` : "Não informado";
 }
 
 function getPropriedadeNome(exame: ExameReprodutivo) {
@@ -201,7 +201,7 @@ function getInsumoNome(exame: ExameReprodutivo, insumosById: Map<number, string>
 }
 
 function formatDateTime(value?: string) {
-  if (!value) return "Nao informada";
+  if (!value) return "Não informada";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value.replace("T", " ");
   return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(date);

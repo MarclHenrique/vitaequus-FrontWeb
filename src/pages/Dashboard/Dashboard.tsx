@@ -84,7 +84,7 @@ export default function Dashboard() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-neutral-900">Ola, {displayName}!</h1>
-          <p className="mt-1 text-sm text-neutral-500">Acompanhamento geral de indicadores de performance e operacoes.</p>
+          <p className="mt-1 text-sm text-neutral-500">Acompanhamento geral de indicadores de performance e operações.</p>
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row">
@@ -108,7 +108,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {error && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{error instanceof Error ? error.message : "Nao foi possivel carregar o dashboard."}</div>}
+      {error && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{error instanceof Error ? error.message : "Não foi possível carregar o dashboard."}</div>}
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
         <KpiCard
@@ -183,7 +183,7 @@ export default function Dashboard() {
               <StatusSkeleton />
             ) : (
               <>
-                <StatusBar label="Eguas Vazias" status={eguasVazias} color="bg-neutral-400" />
+                <StatusBar label="Éguas Vazias" status={eguasVazias} color="bg-neutral-400" />
                 <StatusBar label="Em Acompanhamento (Inseminadas)" status={emAcompanhamento} color="bg-brand-blue" />
                 <StatusBar label="Prenhez Confirmada" status={prenhezConfirmada} color="bg-brand-green" />
 
@@ -210,7 +210,7 @@ function KpiCard({ label, value, description, icon, iconClassName, valueClassNam
         <div className="flex items-baseline gap-2">
           {isLoading ? <div className="h-9 w-14 animate-pulse rounded bg-neutral-100" /> : <p className={`text-3xl font-bold ${valueClassName}`}>{value}</p>}
         </div>
-        <p className="mt-1 text-xs text-neutral-400">{description || "Sem descricao disponivel"}</p>
+        <p className="mt-1 text-xs text-neutral-400">{description || "Sem descrição disponível"}</p>
       </div>
     </div>
   );
@@ -297,11 +297,11 @@ function getLembreteColor(tipo?: string) {
 }
 
 function getLembreteTexto(lembrete: DashboardAgendaLembrete) {
-  return lembrete.texto || lembrete.descricao || lembrete.titulo || "Lembrete sem descricao.";
+  return lembrete.texto || lembrete.descricao || lembrete.titulo || "Lembrete sem descrição.";
 }
 
 function getLembreteData(lembrete: DashboardAgendaLembrete) {
-  return lembrete.dataStr || formatDate(lembrete.dataHora || lembrete.data) || "Data nao informada";
+  return lembrete.dataStr || formatDate(lembrete.dataHora || lembrete.data) || "Data não informada";
 }
 
 function getLembretePropriedade(lembrete: DashboardAgendaLembrete) {

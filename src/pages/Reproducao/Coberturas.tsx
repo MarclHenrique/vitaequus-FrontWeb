@@ -40,7 +40,7 @@ export default function Coberturas() {
         setAnimais(animaisData);
         setPropriedades(propriedadesData);
       } catch (error) {
-        setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar os filtros.");
+        setErrorMsg(error instanceof Error ? error.message : "Não foi possível carregar os filtros.");
       }
     }
 
@@ -89,7 +89,7 @@ export default function Coberturas() {
         <div>
           <div className="flex items-center gap-3">
             <Heart className="h-6 w-6 text-brand-blue" />
-            <h1 className="text-xl font-bold text-brand-blue sm:text-2xl">Coberturas / Inseminacoes</h1>
+            <h1 className="text-xl font-bold text-brand-blue sm:text-2xl">Coberturas / Inseminações</h1>
           </div>
           <p className="mt-1 text-sm text-neutral-500">Registros de IA, TE, ICSI e monta natural.</p>
         </div>
@@ -102,7 +102,7 @@ export default function Coberturas() {
       <div className="grid gap-3 border-b border-neutral-100 p-6 md:grid-cols-2 xl:grid-cols-[1fr_auto_auto_auto_auto_auto] xl:items-center">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-          <input type="text" value={busca} onChange={(event) => { setBusca(event.target.value); setPage(0); }} placeholder="Buscar por doadora, produtor, propriedade ou observacao..." className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
+          <input type="text" value={busca} onChange={(event) => { setBusca(event.target.value); setPage(0); }} placeholder="Buscar por doadora, produtor, propriedade ou observação..." className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
         </div>
 
         <select value={doadoraId} onChange={(event) => { setDoadoraId(event.target.value); setPage(0); }} className={inputClass}>
@@ -127,7 +127,7 @@ export default function Coberturas() {
       {(errorMsg || isLoading) && (
         <div className="space-y-2 border-b border-neutral-100 p-6">
           {isLoading && <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">Carregando coberturas...</div>}
-          {(errorMsg || coberturasQuery.error) && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{errorMsg || (coberturasQuery.error instanceof Error ? coberturasQuery.error.message : "Nao foi possivel carregar as coberturas.")}</div>}
+          {(errorMsg || coberturasQuery.error) && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{errorMsg || (coberturasQuery.error instanceof Error ? coberturasQuery.error.message : "Não foi possível carregar as coberturas.")}</div>}
         </div>
       )}
 
@@ -141,8 +141,8 @@ export default function Coberturas() {
               <th className="px-6 py-3">Propriedade</th>
               <th className="px-6 py-3">Procedimento</th>
               <th className="px-6 py-3">Semen</th>
-              <th className="px-6 py-3">Observacoes</th>
-              <th className="px-6 py-3 text-right">Acoes</th>
+              <th className="px-6 py-3">Observações</th>
+              <th className="px-6 py-3 text-right">Ações</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-100">
@@ -186,14 +186,14 @@ function getDoadoraNome(cobertura: Cobertura) {
   if (cobertura.doadoraNome) return cobertura.doadoraNome;
   if (typeof cobertura.doadoraAnimal === "string") return cobertura.doadoraAnimal;
   if (typeof cobertura.doadoraAnimal === "object" && cobertura.doadoraAnimal?.nome) return cobertura.doadoraAnimal.nome;
-  return cobertura.doadoraAnimalId ? `Animal #${cobertura.doadoraAnimalId}` : "Nao informada";
+  return cobertura.doadoraAnimalId ? `Animal #${cobertura.doadoraAnimalId}` : "Não informada";
 }
 
 function getProdutorNome(cobertura: Cobertura) {
   if (cobertura.produtorNome) return cobertura.produtorNome;
   if (typeof cobertura.produtorAnimal === "string") return cobertura.produtorAnimal;
   if (typeof cobertura.produtorAnimal === "object" && cobertura.produtorAnimal?.nome) return cobertura.produtorAnimal.nome;
-  return cobertura.produtorAnimalId ? `Animal #${cobertura.produtorAnimalId}` : "Nao informado";
+  return cobertura.produtorAnimalId ? `Animal #${cobertura.produtorAnimalId}` : "Não informado";
 }
 
 function getPropriedadeNome(cobertura: Cobertura) {
@@ -204,7 +204,7 @@ function getPropriedadeNome(cobertura: Cobertura) {
 }
 
 function formatDateTime(value?: string) {
-  if (!value) return "Nao informada";
+  if (!value) return "Não informada";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value.replace("T", " ");
   return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(date);

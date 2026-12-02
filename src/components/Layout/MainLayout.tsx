@@ -21,7 +21,7 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-    { to: "/", label: "Visao Geral", icon: <LayoutGrid className="h-5 w-5" /> },
+    { to: "/", label: "Visão Geral", icon: <LayoutGrid className="h-5 w-5" /> },
     {
         to: "/plantel",
         label: "Cavalos",
@@ -29,17 +29,17 @@ const NAV_ITEMS: NavItem[] = [
     },
     {
         to: "/reproducao",
-        label: "Reproducao",
+        label: "Reprodução",
         icon: <HeartPulse className="h-5 w-5" />,
     },
     {
         to: "/clinico",
-        label: "Clinico",
+        label: "Clínico",
         icon: <Stethoscope className="h-5 w-5" />,
     },
     {
         to: "/farmacia",
-        label: "Estoque Farmacia",
+        label: "Estoque Farmácia",
         icon: <Package className="h-5 w-5" />,
     },
     {
@@ -92,8 +92,8 @@ export default function MainLayout() {
         };
     }, []);
 
-    const displayName = typeof loggedUser?.nome === "string" ? loggedUser.nome : "Veterinario";
-    const displayRole = typeof loggedUser?.email === "string" ? loggedUser.email : "Usuario autenticado";
+    const displayName = typeof loggedUser?.nome === "string" ? loggedUser.nome : "Veterinário";
+    const displayRole = typeof loggedUser?.email === "string" ? loggedUser.email : "Usuário autenticado";
     const initials =
         displayName
             .split(" ")
@@ -172,7 +172,7 @@ export default function MainLayout() {
                         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
                         <input
                             type="text"
-                            placeholder="Buscar cavalo, prontuario..."
+                            placeholder="Buscar cavalo, prontuário..."
                             className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
                         />
                     </div>
@@ -180,7 +180,7 @@ export default function MainLayout() {
                     <div className="flex items-center gap-5">
                         <button
                             type="button"
-                            aria-label="Notificacoes"
+                            aria-label="Notificações"
                             className="relative rounded-lg p-2 text-neutral-500 transition-colors hover:bg-neutral-100"
                         >
                             <Bell className="h-5 w-5" />

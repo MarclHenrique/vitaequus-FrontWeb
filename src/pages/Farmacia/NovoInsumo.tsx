@@ -38,9 +38,9 @@ const INITIAL_STATE: InsumoForm = {
 
 const TIPOS: { value: TipoInsumo; label: string }[] = [
   { value: "MEDICAMENTO", label: "Medicamento" },
-  { value: "HORMONIO", label: "Hormonio" },
+  { value: "HORMONIO", label: "Hormônio" },
   { value: "VACINA", label: "Vacina" },
-  { value: "VERMIFUGO", label: "Vermifugo" },
+  { value: "VERMIFUGO", label: "Vermífugo" },
 ];
 
 const UNIDADES: UnidadeMedidaInsumo[] = ["FRASCO", "ML", "CAIXA", "UNIDADE", "DOSE"];
@@ -90,7 +90,7 @@ export default function NovoInsumo() {
           });
         }
       } catch (error) {
-        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar os dados do insumo.");
+        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Não foi possível carregar os dados do insumo.");
       } finally {
         if (isMounted) setIsLoading(false);
       }
@@ -122,7 +122,7 @@ export default function NovoInsumo() {
         window.setTimeout(() => navigate("/farmacia"), 900);
       }
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel salvar o insumo.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível salvar o insumo.");
     } finally {
       setIsSaving(false);
     }
@@ -138,7 +138,7 @@ export default function NovoInsumo() {
       await excluirInsumo(id);
       navigate("/farmacia", { replace: true });
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel excluir o insumo.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível excluir o insumo.");
     } finally {
       setIsDeleting(false);
     }
@@ -153,7 +153,7 @@ export default function NovoInsumo() {
 
       <div>
         <h1 className="text-2xl font-bold text-brand-blue">{isEditing ? "Editar Insumo" : "Cadastrar Novo Insumo"}</h1>
-        <p className="mt-1 text-sm text-neutral-500">Registre medicamentos, hormonios, vacinas e vermifugos.</p>
+        <p className="mt-1 text-sm text-neutral-500">Registre medicamentos, hormônios, vacinas e vermífugos.</p>
       </div>
 
       {(successMsg || errorMsg || isLoading) && (
@@ -166,10 +166,10 @@ export default function NovoInsumo() {
 
       <form onSubmit={handleSubmit} className="mx-auto max-w-4xl rounded-xl border border-neutral-200 bg-white shadow-sm">
         <div className="space-y-5 border-b border-neutral-100 p-6">
-          <h2 className="text-lg font-semibold text-brand-blue">Identificacao</h2>
+          <h2 className="text-lg font-semibold text-brand-blue">Identificação</h2>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <Input id="nomeComercial" label="Nome Comercial" value={form.nomeComercial} onChange={(value) => update("nomeComercial", value)} required placeholder="Ex: GnRH Forte" />
-            <Input id="principioAtivo" label="Principio Ativo" value={form.principioAtivo} onChange={(value) => update("principioAtivo", value)} required placeholder="Ex: Gonadorelina" />
+            <Input id="principioAtivo" label="Princípio Ativo" value={form.principioAtivo} onChange={(value) => update("principioAtivo", value)} required placeholder="Ex: Gonadorelina" />
             <Select id="tipo" label="Tipo" value={form.tipo} onChange={(value) => update("tipo", value)} required>
               <option value="">Selecione...</option>
               {TIPOS.map((tipo) => <option key={tipo.value} value={tipo.value}>{tipo.label}</option>)}
@@ -185,7 +185,7 @@ export default function NovoInsumo() {
           <h2 className="text-lg font-semibold text-brand-blue">Controle de Estoque</h2>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
             <Input id="estoqueAtual" label="Estoque Atual" type="number" min="0" value={form.estoqueAtual} onChange={(value) => update("estoqueAtual", value)} required placeholder="25" />
-            <Input id="estoqueMinimo" label="Estoque Minimo" type="number" min="0" value={form.estoqueMinimo} onChange={(value) => update("estoqueMinimo", value)} required placeholder="10" />
+            <Input id="estoqueMinimo" label="Estoque Mínimo" type="number" min="0" value={form.estoqueMinimo} onChange={(value) => update("estoqueMinimo", value)} required placeholder="10" />
             <Input id="dataValidade" label="Data de Validade" value={form.dataValidade} onChange={(value) => update("dataValidade", value)} required placeholder="dd/mm/aaaa" />
           </div>
         </div>
@@ -199,9 +199,9 @@ export default function NovoInsumo() {
         </div>
 
         <div className="space-y-5 border-b border-neutral-100 p-6">
-          <h2 className="text-lg font-semibold text-brand-blue">Observacoes</h2>
+          <h2 className="text-lg font-semibold text-brand-blue">Observações</h2>
           <div className="space-y-1.5">
-            <label htmlFor="observacoes" className="block text-sm font-semibold text-neutral-700">Modo de Uso / Restricoes de Armazenamento</label>
+            <label htmlFor="observacoes" className="block text-sm font-semibold text-neutral-700">Modo de Uso / Restrições de Armazenamento</label>
             <textarea id="observacoes" rows={4} value={form.observacoes} onChange={(event) => update("observacoes", event.target.value)} placeholder="Ex: Manter refrigerado entre 2C e 8C" className="w-full resize-none rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
           </div>
         </div>

@@ -52,7 +52,7 @@ export default function Plantel() {
           }
         }
       } catch (error) {
-        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar as propriedades.");
+        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Não foi possível carregar as propriedades.");
       }
     }
 
@@ -118,7 +118,7 @@ export default function Plantel() {
       <div className="flex flex-col gap-3 border-b border-neutral-100 p-6 sm:flex-row sm:items-center sm:gap-4">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-          <input type="text" value={busca} onChange={(event) => { setBusca(event.target.value); setPage(0); }} placeholder="Buscar por nome, identificacao, raca ou propriedade..." className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
+          <input type="text" value={busca} onChange={(event) => { setBusca(event.target.value); setPage(0); }} placeholder="Buscar por nome, identificação, raça ou propriedade..." className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
         </div>
         <select value={categoria} onChange={(event) => { setCategoria(event.target.value); setPage(0); }} className="rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2 text-sm text-neutral-700 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20">
           <option value="">Todas categorias</option>
@@ -130,7 +130,7 @@ export default function Plantel() {
         </select>
       </div>
 
-      {(errorMsg || animaisQuery.error) && <div className="border-b border-neutral-100 p-6 text-sm text-red-600">{errorMsg || (animaisQuery.error instanceof Error ? animaisQuery.error.message : "Nao foi possivel carregar os animais.")}</div>}
+      {(errorMsg || animaisQuery.error) && <div className="border-b border-neutral-100 p-6 text-sm text-red-600">{errorMsg || (animaisQuery.error instanceof Error ? animaisQuery.error.message : "Não foi possível carregar os animais.")}</div>}
       {isLoading && <div className="p-6 text-sm text-neutral-500">Carregando animais...</div>}
 
       {!isLoading && (
@@ -138,12 +138,12 @@ export default function Plantel() {
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-neutral-100 bg-neutral-50 text-xs font-semibold uppercase tracking-wider text-neutral-400">
-                <th className="px-6 py-3">Identificacao</th>
+                <th className="px-6 py-3">Identificação</th>
                 <th className="px-6 py-3">Categoria / Sexo</th>
-                <th className="px-6 py-3">Raca / Pelagem</th>
+                <th className="px-6 py-3">Raça / Pelagem</th>
                 <th className="px-6 py-3">Propriedade</th>
                 <th className="px-6 py-3">Status</th>
-                <th className="px-6 py-3 text-right">Acoes</th>
+                <th className="px-6 py-3 text-right">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">

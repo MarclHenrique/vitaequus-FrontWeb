@@ -38,10 +38,10 @@ export default function NovoProprietario() {
     try {
       const proprietario = await cadastrarProprietario(form);
       salvarProprietarioRecente(proprietario);
-      setSuccessMsg("Proprietario cadastrado com sucesso.");
+      setSuccessMsg("Proprietário cadastrado com sucesso.");
       window.setTimeout(() => navigate("/cadastros"), 1200);
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel cadastrar o proprietario.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível cadastrar o proprietário.");
     } finally {
       setIsSaving(false);
     }
@@ -62,8 +62,8 @@ export default function NovoProprietario() {
       </button>
 
       <div>
-        <h1 className="text-2xl font-bold text-brand-blue">Cadastrar Proprietario</h1>
-        <p className="mt-1 text-sm text-neutral-500">Registre os dados do proprietario ou responsavel legal.</p>
+        <h1 className="text-2xl font-bold text-brand-blue">Cadastrar Proprietário</h1>
+        <p className="mt-1 text-sm text-neutral-500">Registre os dados do proprietário ou responsável legal.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="mx-auto max-w-3xl rounded-xl border border-neutral-200 bg-white shadow-sm">
@@ -91,7 +91,7 @@ export default function NovoProprietario() {
               type="text"
               value={form.nome}
               onChange={(event) => update("nome", event.target.value)}
-              placeholder="Ex: Joao da Silva"
+              placeholder="Ex: João da Silva"
               className={inputClass}
               required
             />
@@ -178,7 +178,7 @@ export default function NovoProprietario() {
             className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-blue/90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
           >
             <Save className="h-4 w-4" />
-            {isSaving ? "Salvando..." : "Salvar Proprietario"}
+            {isSaving ? "Salvando..." : "Salvar Proprietário"}
           </button>
         </div>
       </form>

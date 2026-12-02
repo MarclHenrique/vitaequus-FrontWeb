@@ -103,7 +103,7 @@ export default function NovoExameReprodutivo() {
           });
         }
       } catch (error) {
-        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar os dados do exame.");
+        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Não foi possível carregar os dados do exame.");
       } finally {
         if (isMounted) setIsLoading(false);
       }
@@ -151,7 +151,7 @@ export default function NovoExameReprodutivo() {
       setSuccessMsg("Exame reprodutivo cadastrado com sucesso.");
       window.setTimeout(() => navigate("/reproducao/exames"), 900);
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel salvar o exame reprodutivo.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível salvar o exame reprodutivo.");
     } finally {
       setIsSaving(false);
     }
@@ -193,8 +193,8 @@ export default function NovoExameReprodutivo() {
             </Select>
 
             <div className="space-y-1.5">
-              <label htmlFor="veterinario" className="block text-sm font-semibold text-neutral-700">Veterinario Responsavel</label>
-              <input id="veterinario" type="text" value={usuarioLogado?.nome ?? usuarioLogado?.email ?? "Usuario logado"} disabled className="w-full cursor-not-allowed rounded-lg border border-gray-200 bg-gray-100 px-4 py-2.5 text-sm text-gray-500 outline-none" />
+              <label htmlFor="veterinario" className="block text-sm font-semibold text-neutral-700">Veterinário Responsável</label>
+              <input id="veterinario" type="text" value={usuarioLogado?.nome ?? usuarioLogado?.email ?? "Usuário logado"} disabled className="w-full cursor-not-allowed rounded-lg border border-gray-200 bg-gray-100 px-4 py-2.5 text-sm text-gray-500 outline-none" />
             </div>
 
             <Input id="dataHora" label="Data e Hora" type="datetime-local" value={form.dataHora} onChange={(value) => updateForm("dataHora", value)} required disabled={isEditing} />
@@ -204,14 +204,14 @@ export default function NovoExameReprodutivo() {
         <div className="space-y-5 border-b border-neutral-100 p-6">
           <h2 className="text-lg font-semibold text-brand-blue">Monitoramento Folicular</h2>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-            <Input id="diametroFolicular" label="Diametro Folicular" type="number" value={form.diametroFolicular} onChange={(value) => updateForm("diametroFolicular", value)} min="0" step="0.1" placeholder="Ex: 35" />
+            <Input id="diametroFolicular" label="Diâmetro Folicular" type="number" value={form.diametroFolicular} onChange={(value) => updateForm("diametroFolicular", value)} min="0" step="0.1" placeholder="Ex: 35" />
 
             <Select id="edemaUterino" label="Edema Uterino" value={form.edemaUterino} onChange={(value) => updateForm("edemaUterino", value)}>
               <option value="">Selecione...</option>
               {EDEMA_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
             </Select>
 
-            <Select id="corpoLuteo" label="Corpo Luteo" value={form.corpoLuteo} onChange={(value) => updateForm("corpoLuteo", value)}>
+            <Select id="corpoLuteo" label="Corpo Lúteo" value={form.corpoLuteo} onChange={(value) => updateForm("corpoLuteo", value)}>
               <option value="">Selecione...</option>
               {CORPO_LUTEO_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
             </Select>
@@ -219,12 +219,12 @@ export default function NovoExameReprodutivo() {
         </div>
 
         <div className="space-y-5 border-b border-neutral-100 p-6">
-          <h2 className="text-lg font-semibold text-brand-blue">Insumos e Observacoes</h2>
+          <h2 className="text-lg font-semibold text-brand-blue">Insumos e Observações</h2>
           <Select id="insumo" label="Insumo opcional" value={form.insumoId} onChange={(value) => updateForm("insumoId", value)} disabled={isLoading}>
             <option value="">{isLoading ? "Carregando..." : "Nenhum"}</option>
             {insumos.map((insumo) => <option key={insumo.id} value={insumo.id}>{insumo.nomeComercial}</option>)}
           </Select>
-          <Textarea id="observacoes" label="Observacoes" value={form.observacoes} onChange={(value) => updateForm("observacoes", value)} rows={4} />
+          <Textarea id="observacoes" label="Observações" value={form.observacoes} onChange={(value) => updateForm("observacoes", value)} rows={4} />
         </div>
 
         <div className="flex items-center justify-end gap-4 rounded-b-xl bg-neutral-50 px-6 py-4">
@@ -250,7 +250,7 @@ function parseOptionalPositiveNumber(value: string) {
   if (!value) return undefined;
   const number = Number(value);
   if (!Number.isFinite(number) || number <= 0) {
-    throw new Error("Diametro folicular deve ser um numero positivo.");
+    throw new Error("Diâmetro folicular deve ser um número positivo.");
   }
   return number;
 }

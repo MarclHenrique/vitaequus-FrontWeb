@@ -33,7 +33,7 @@ export default function EditarProprietario() {
 
     async function carregarProprietario() {
       if (!id) {
-        setErrorMsg("Proprietario nao informado.");
+        setErrorMsg("Proprietário não informado.");
         setIsLoading(false);
         return;
       }
@@ -45,7 +45,7 @@ export default function EditarProprietario() {
         const proprietario = proprietarios.find((item) => String(item.id) === id);
 
         if (!proprietario) {
-          throw new Error("Proprietario nao encontrado.");
+          throw new Error("Proprietário não encontrado.");
         }
 
         if (isMounted) {
@@ -59,7 +59,7 @@ export default function EditarProprietario() {
         }
       } catch (error) {
         if (isMounted) {
-          setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar o proprietario.");
+          setErrorMsg(error instanceof Error ? error.message : "Não foi possível carregar o proprietário.");
         }
       } finally {
         if (isMounted) {
@@ -82,7 +82,7 @@ export default function EditarProprietario() {
     event.preventDefault();
 
     if (!id) {
-      setErrorMsg("Proprietario nao informado.");
+      setErrorMsg("Proprietário não informado.");
       return;
     }
 
@@ -92,10 +92,10 @@ export default function EditarProprietario() {
 
     try {
       await atualizarProprietario(id, form);
-      setSuccessMsg("Proprietario atualizado com sucesso.");
+      setSuccessMsg("Proprietário atualizado com sucesso.");
       window.setTimeout(() => navigate("/cadastros"), 1200);
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel atualizar o proprietario.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível atualizar o proprietário.");
     } finally {
       setIsSaving(false);
     }
@@ -103,11 +103,11 @@ export default function EditarProprietario() {
 
   const handleDelete = async () => {
     if (!id) {
-      setErrorMsg("Proprietario nao informado.");
+      setErrorMsg("Proprietário não informado.");
       return;
     }
 
-    if (!window.confirm("Deseja realmente excluir este proprietario?")) {
+    if (!window.confirm("Deseja realmente excluir este proprietário?")) {
       return;
     }
 
@@ -117,10 +117,10 @@ export default function EditarProprietario() {
 
     try {
       await excluirProprietario(id);
-      setSuccessMsg("Proprietario excluido com sucesso.");
+      setSuccessMsg("Proprietário excluido com sucesso.");
       window.setTimeout(() => navigate("/cadastros"), 1200);
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel excluir o proprietario.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível excluir o proprietário.");
     } finally {
       setIsSaving(false);
     }
@@ -141,8 +141,8 @@ export default function EditarProprietario() {
       </button>
 
       <div>
-        <h1 className="text-2xl font-bold text-brand-blue">Editar Proprietario</h1>
-        <p className="mt-1 text-sm text-neutral-500">Edite os dados do proprietario ou responsavel legal.</p>
+        <h1 className="text-2xl font-bold text-brand-blue">Editar Proprietário</h1>
+        <p className="mt-1 text-sm text-neutral-500">Edite os dados do proprietário ou responsável legal.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="mx-auto max-w-3xl rounded-xl border border-neutral-200 bg-white shadow-sm">
@@ -175,7 +175,7 @@ export default function EditarProprietario() {
               type="text"
               value={form.nome}
               onChange={(event) => update("nome", event.target.value)}
-              placeholder="Ex: Joao da Silva"
+              placeholder="Ex: João da Silva"
               className={inputClass}
               required
               disabled={isLoading}
@@ -278,7 +278,7 @@ export default function EditarProprietario() {
               className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-blue/90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
             >
               <Save className="h-4 w-4" />
-              {isSaving ? "Salvando..." : "Salvar Alteracoes"}
+              {isSaving ? "Salvando..." : "Salvar Alterações"}
             </button>
           </div>
         </div>

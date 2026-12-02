@@ -87,7 +87,7 @@ export default function NovoCheckupGestacional() {
           });
         }
       } catch (error) {
-        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar os dados do check-up.");
+        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Não foi possível carregar os dados do check-up.");
       } finally {
         if (isMounted) setIsLoading(false);
       }
@@ -130,7 +130,7 @@ export default function NovoCheckupGestacional() {
         return;
       }
 
-      const gestacaoId = requireText(form.gestacaoId, "Selecione a gestacao.");
+      const gestacaoId = requireText(form.gestacaoId, "Selecione a gestação.");
       await criarCheckupGestacao(gestacaoId, {
         dataHora: parseLocalDateTime(form.dataHora),
         resultado: requireText(form.resultado, "Informe o resultado do check-up."),
@@ -139,7 +139,7 @@ export default function NovoCheckupGestacional() {
       setSuccessMsg("Check-up gestacional cadastrado com sucesso.");
       window.setTimeout(() => navigate(`/reproducao/gestacoes/${gestacaoId}`), 900);
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel salvar o check-up gestacional.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível salvar o check-up gestacional.");
     } finally {
       setIsSaving(false);
     }
@@ -167,27 +167,27 @@ export default function NovoCheckupGestacional() {
 
       <form onSubmit={handleSubmit} className="mx-auto max-w-4xl rounded-xl border border-neutral-200 bg-white shadow-sm">
         <div className="space-y-5 border-b border-neutral-100 p-6">
-          <h2 className="text-lg font-semibold text-brand-blue">Identificacao</h2>
+          <h2 className="text-lg font-semibold text-brand-blue">Identificação</h2>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <Select id="gestacao" label="Gestacao em Andamento" value={form.gestacaoId} onChange={(value) => updateForm("gestacaoId", value)} required disabled={isLoading || isEditing}>
-              <option value="">{isLoading ? "Carregando..." : "Selecione a gestacao..."}</option>
+            <Select id="gestacao" label="Gestação em Andamento" value={form.gestacaoId} onChange={(value) => updateForm("gestacaoId", value)} required disabled={isLoading || isEditing}>
+              <option value="">{isLoading ? "Carregando..." : "Selecione a gestação..."}</option>
               {gestacoes.map((gestacao) => <option key={gestacao.id} value={gestacao.id}>{formatGestacaoLabel(gestacao)}</option>)}
             </Select>
 
             <Input id="dataHora" label="Data e Hora" type="datetime-local" value={form.dataHora} onChange={(value) => updateForm("dataHora", value)} required disabled={isEditing} />
 
             <div className="space-y-1.5 sm:col-span-2">
-              <label htmlFor="veterinario" className="block text-sm font-semibold text-neutral-700">Veterinario Responsavel</label>
-              <input id="veterinario" type="text" value={usuarioLogado?.nome ?? usuarioLogado?.email ?? "Usuario logado"} disabled className="w-full cursor-not-allowed rounded-lg border border-gray-200 bg-gray-100 px-4 py-2.5 text-sm text-gray-500 outline-none" />
+              <label htmlFor="veterinario" className="block text-sm font-semibold text-neutral-700">Veterinário Responsável</label>
+              <input id="veterinario" type="text" value={usuarioLogado?.nome ?? usuarioLogado?.email ?? "Usuário logado"} disabled className="w-full cursor-not-allowed rounded-lg border border-gray-200 bg-gray-100 px-4 py-2.5 text-sm text-gray-500 outline-none" />
             </div>
           </div>
         </div>
 
         <div className="space-y-5 border-b border-neutral-100 p-6">
-          <h2 className="text-lg font-semibold text-brand-blue">Avaliacao do Check-up</h2>
-          <Input id="resultado" label="Resultado / Evolucao" value={form.resultado} onChange={(value) => updateForm("resultado", value)} required />
-          <Textarea id="observacoes" label="Observacoes Ultrassonograficas" value={form.observacoes} onChange={(value) => updateForm("observacoes", value)} rows={4} />
+          <h2 className="text-lg font-semibold text-brand-blue">Avaliação do Check-up</h2>
+          <Input id="resultado" label="Resultado / Evolução" value={form.resultado} onChange={(value) => updateForm("resultado", value)} required />
+          <Textarea id="observacoes" label="Observações Ultrassonográficas" value={form.observacoes} onChange={(value) => updateForm("observacoes", value)} rows={4} />
         </div>
 
         <div className="flex items-center justify-end gap-4 rounded-b-xl bg-neutral-50 px-6 py-4">
@@ -246,7 +246,7 @@ function formatGestacaoLabel(gestacao: Gestacao) {
 }
 
 function formatDate(value?: string | null) {
-  if (!value) return "Data nao informada";
+  if (!value) return "Data não informada";
   const date = new Date(`${value}T00:00:00`);
   if (Number.isNaN(date.getTime())) return value;
   return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" }).format(date);

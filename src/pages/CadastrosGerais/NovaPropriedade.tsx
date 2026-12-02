@@ -56,7 +56,7 @@ export default function NovaPropriedade() {
         }
       } catch (error) {
         if (isMounted) {
-          setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar os proprietarios.");
+          setErrorMsg(error instanceof Error ? error.message : "Não foi possível carregar os proprietários.");
         }
       } finally {
         if (isMounted) {
@@ -99,7 +99,7 @@ export default function NovaPropriedade() {
       setSuccessMsg("Propriedade cadastrada com sucesso.");
       window.setTimeout(() => navigate("/cadastros"), 1200);
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel cadastrar a propriedade.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível cadastrar a propriedade.");
     } finally {
       setIsSaving(false);
     }
@@ -121,7 +121,7 @@ export default function NovaPropriedade() {
 
       <div>
         <h1 className="text-2xl font-bold text-brand-blue">Cadastrar Propriedade</h1>
-        <p className="mt-1 text-sm text-neutral-500">Registre a propriedade e vincule ao proprietario.</p>
+        <p className="mt-1 text-sm text-neutral-500">Registre a propriedade e vincule ao proprietário.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="mx-auto max-w-3xl rounded-xl border border-neutral-200 bg-white shadow-sm">
@@ -139,7 +139,7 @@ export default function NovaPropriedade() {
         )}
 
         <div className="space-y-5 border-b border-neutral-100 p-6">
-          <h2 className="text-lg font-semibold text-brand-blue">Identificacao</h2>
+          <h2 className="text-lg font-semibold text-brand-blue">Identificação</h2>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label htmlFor="nome" className="block text-sm font-semibold text-neutral-700">
@@ -150,7 +150,7 @@ export default function NovaPropriedade() {
                 type="text"
                 value={form.nome}
                 onChange={(event) => update("nome", event.target.value)}
-                placeholder="Ex: Haras Boa Esperanca"
+                placeholder="Ex: Haras Boa Esperança"
                 className={inputClass}
                 required
               />
@@ -168,7 +168,7 @@ export default function NovaPropriedade() {
               >
                 <option value="">Selecione...</option>
                 <option value="HARAS">Haras</option>
-                <option value="CENTRO_DE_REPRODUCAO">Centro de Reproducao</option>
+                <option value="CENTRO_DE_REPRODUCAO">Centro de Reprodução</option>
                 <option value="FAZENDA">Fazenda</option>
               </select>
             </div>
@@ -176,7 +176,7 @@ export default function NovaPropriedade() {
         </div>
 
         <div className="space-y-5 border-b border-neutral-100 p-6">
-          <h2 className="text-lg font-semibold text-brand-blue">Vinculo</h2>
+          <h2 className="text-lg font-semibold text-brand-blue">Vínculo</h2>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label htmlFor="proprietarioId" className="block text-sm font-semibold text-neutral-700">
@@ -210,7 +210,7 @@ export default function NovaPropriedade() {
                 required
               >
                 <option value="DONO">DONO</option>
-                <option value="RESPONSAVEL">RESPONSAVEL</option>
+                <option value="RESPONSAVEL">RESPONSÁVEL</option>
                 <option value="ARRENDATARIO">ARRENDATARIO</option>
                 <option value="SOCIO">SOCIO</option>
               </select>
@@ -219,7 +219,7 @@ export default function NovaPropriedade() {
         </div>
 
         <div className="space-y-5 border-b border-neutral-100 p-6">
-          <h2 className="text-lg font-semibold text-brand-blue">Localizacao</h2>
+          <h2 className="text-lg font-semibold text-brand-blue">Localização</h2>
           <div className="space-y-1.5">
             <label htmlFor="endereco" className="block text-sm font-semibold text-neutral-700">
               Endereco
@@ -244,7 +244,7 @@ export default function NovaPropriedade() {
                 type="text"
                 value={form.cidade}
                 onChange={(event) => update("cidade", event.target.value)}
-                placeholder="Ex: Sao Luis"
+                placeholder="Ex: São Luis"
                 className={inputClass}
                 required
               />

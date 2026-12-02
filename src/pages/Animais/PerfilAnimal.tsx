@@ -69,7 +69,7 @@ export default function PerfilAnimal() {
         setRacas(racasData);
         setFotoPreview(getAnimalPhotoUrl(animalData));
       } catch (error) {
-        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar o perfil do animal.");
+        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Não foi possível carregar o perfil do animal.");
       } finally {
         if (isMounted) setIsLoading(false);
       }
@@ -89,7 +89,7 @@ export default function PerfilAnimal() {
     const eventosMovimentacao: TimelineEvento[] = movimentacoes.map((movimentacao) => ({
       id: movimentacao.id,
       tipo: "movimentacao",
-      titulo: "Movimentacao",
+      titulo: "Movimentação",
       data: movimentacao.dataMovimentacao,
       descricao: `${getPropriedadeNome(movimentacao, propriedadesById)} - ${movimentacao.motivo}`,
     }));
@@ -102,13 +102,13 @@ export default function PerfilAnimal() {
     if (!file || !id) return;
 
     if (!isValidImageType(file)) {
-      setErrorMsg("Formato invalido. Envie uma imagem JPG, JPEG, PNG ou WEBP.");
+      setErrorMsg("Formato inválido. Envie uma imagem JPG, JPEG, PNG ou WEBP.");
       event.target.value = "";
       return;
     }
 
     if (file.size > MAX_PHOTO_SIZE_BYTES) {
-      setErrorMsg("Arquivo muito grande. Envie uma imagem de ate 5 MB.");
+      setErrorMsg("Arquivo muito grande. Envie uma imagem de até 5 MB.");
       event.target.value = "";
       return;
     }
@@ -128,7 +128,7 @@ export default function PerfilAnimal() {
       setSuccessMsg("Foto enviada com sucesso.");
     } catch (error) {
       setFotoPreview(getAnimalPhotoUrl(animal));
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel enviar a foto.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível enviar a foto.");
     } finally {
       URL.revokeObjectURL(localPreview);
       event.target.value = "";
@@ -153,9 +153,9 @@ export default function PerfilAnimal() {
       setMovimentacoes(sortMovimentacoes(await listarMovimentacoesAnimal(id)));
       setTimeline(sortTimeline(await listarTimelineAnimal(id)));
       setMovForm({ propriedadeId: "", dataMovimentacao: new Date().toISOString().slice(0, 16), motivo: "" });
-      setSuccessMsg("Movimentacao registrada com sucesso.");
+      setSuccessMsg("Movimentação registrada com sucesso.");
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel registrar a movimentacao.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível registrar a movimentação.");
     } finally {
       setIsSaving(false);
     }
@@ -166,7 +166,7 @@ export default function PerfilAnimal() {
   }
 
   if (!animal) {
-    return <div className="rounded-xl border border-neutral-200 bg-white p-6 text-sm text-red-600 shadow-sm">{errorMsg || "Animal nao encontrado."}</div>;
+    return <div className="rounded-xl border border-neutral-200 bg-white p-6 text-sm text-red-600 shadow-sm">{errorMsg || "Animal não encontrado."}</div>;
   }
 
   return (
@@ -202,9 +202,9 @@ export default function PerfilAnimal() {
             </div>
 
             <ul className="divide-y divide-neutral-100 px-6">
-              <DetailRow icon={<Tag className="h-4 w-4" />} label="Identificacao" value={animal.identificacao} />
+              <DetailRow icon={<Tag className="h-4 w-4" />} label="Identificação" value={animal.identificacao} />
               <DetailRow icon={<Users className="h-4 w-4" />} label="Categoria / Sexo" value={`${formatCategoria(animal.categoria)} / ${formatSexo(animal.sexo)}`} />
-              <DetailRow icon={<Palette className="h-4 w-4" />} label="Raca / Pelagem" value={`${getRacaNome(animal, racasById)} / ${animal.pelagem || "-"}`} />
+              <DetailRow icon={<Palette className="h-4 w-4" />} label="Raça / Pelagem" value={`${getRacaNome(animal, racasById)} / ${animal.pelagem || "-"}`} />
               <DetailRow icon={<MapPin className="h-4 w-4" />} label="Propriedade" value={getAnimalPropriedadeNome(animal, propriedadesById)} />
             </ul>
 
@@ -220,7 +220,7 @@ export default function PerfilAnimal() {
         <div className="space-y-6 md:col-span-2">
           <form onSubmit={handleMovimentacao} className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
             <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 className="text-lg font-bold text-brand-blue">Registrar Movimentacao</h2>
+              <h2 className="text-lg font-bold text-brand-blue">Registrar Movimentação</h2>
               <Plus className="h-5 w-5 text-brand-blue" />
             </div>
             <div className="grid gap-4 md:grid-cols-[1fr_190px]">
@@ -249,7 +249,7 @@ export default function PerfilAnimal() {
           </form>
 
           <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
-            <h2 className="text-lg font-bold text-brand-blue">Historico de Movimentacoes</h2>
+            <h2 className="text-lg font-bold text-brand-blue">Histórico de Movimentações</h2>
             <div className="mt-4 divide-y divide-neutral-100">
               {movimentacoes.map((movimentacao) => (
                 <div key={movimentacao.id} className="py-3">
@@ -258,7 +258,7 @@ export default function PerfilAnimal() {
                   <p className="mt-1 text-sm text-neutral-600">{movimentacao.motivo}</p>
                 </div>
               ))}
-              {movimentacoes.length === 0 && <p className="py-3 text-sm text-neutral-400">Nenhuma movimentacao registrada.</p>}
+              {movimentacoes.length === 0 && <p className="py-3 text-sm text-neutral-400">Nenhuma movimentação registrada.</p>}
             </div>
           </div>
 

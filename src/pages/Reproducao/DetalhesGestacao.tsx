@@ -49,7 +49,7 @@ export default function DetalhesGestacao() {
         setGestacao(gestacaoData);
         setCheckups(checkupsData.length > 0 ? checkupsData : gestacaoData.checkups ?? []);
       } catch (error) {
-        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar a gestacao.");
+        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Não foi possível carregar a gestação.");
       } finally {
         if (isMounted) setIsLoading(false);
       }
@@ -62,11 +62,11 @@ export default function DetalhesGestacao() {
   }, [id]);
 
   if (isLoading) {
-    return <div className="rounded-xl border border-neutral-200 bg-white p-6 text-sm text-neutral-500 shadow-sm">Carregando gestacao...</div>;
+    return <div className="rounded-xl border border-neutral-200 bg-white p-6 text-sm text-neutral-500 shadow-sm">Carregando gestação...</div>;
   }
 
   if (!gestacao) {
-    return <div className="rounded-xl border border-neutral-200 bg-white p-6 text-sm text-red-600 shadow-sm">{errorMsg || "Gestacao nao encontrada."}</div>;
+    return <div className="rounded-xl border border-neutral-200 bg-white p-6 text-sm text-red-600 shadow-sm">{errorMsg || "Gestação não encontrada."}</div>;
   }
 
   return (
@@ -93,11 +93,11 @@ export default function DetalhesGestacao() {
         <div className="grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-4">
           <Info label="Resultado" value={formatResultadoGestacao(gestacao.resultado)} />
           <Info label="Status" value={formatStatusGestacao(gestacao.status)} />
-          <Info label="Previsao de Parto" value={formatDate(gestacao.dataPrevisaoParto)} />
+          <Info label="Previsão de Parto" value={formatDate(gestacao.dataPrevisaoParto)} />
           <Info label="Propriedade" value={getPropriedadeNome(gestacao)} />
-          <Info label="Veterinario" value={getVeterinarioNome(gestacao)} />
+          <Info label="Veterinário" value={getVeterinarioNome(gestacao)} />
           <div className="sm:col-span-2 lg:col-span-4">
-            <Info label="Observacoes" value={gestacao.observacoes || "-"} />
+            <Info label="Observações" value={gestacao.observacoes || "-"} />
           </div>
         </div>
       </div>
@@ -106,7 +106,7 @@ export default function DetalhesGestacao() {
         <div className="flex flex-col gap-4 border-b border-neutral-100 p-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-xl font-bold text-brand-blue">Check-ups Gestacionais</h2>
-            <p className="mt-1 text-sm text-neutral-500">Ultrassons de acompanhamento vinculados a esta gestacao.</p>
+            <p className="mt-1 text-sm text-neutral-500">Ultrassons de acompanhamento vinculados a esta gestação.</p>
           </div>
           <button type="button" onClick={() => navigate("/reproducao/checkup", { state: { gestacaoId: gestacao.id } })} className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-blue/90">
             <Plus className="h-4 w-4" />
@@ -119,10 +119,10 @@ export default function DetalhesGestacao() {
             <thead>
               <tr className="border-b border-neutral-100 bg-neutral-50 text-xs font-semibold uppercase tracking-wider text-neutral-400">
                 <th className="px-6 py-3">Data</th>
-                <th className="px-6 py-3">Veterinario</th>
+                <th className="px-6 py-3">Veterinário</th>
                 <th className="px-6 py-3">Resultado</th>
-                <th className="px-6 py-3">Observacoes</th>
-                <th className="px-6 py-3 text-right">Acoes</th>
+                <th className="px-6 py-3">Observações</th>
+                <th className="px-6 py-3 text-right">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
@@ -170,27 +170,27 @@ function getDoadoraNome(gestacao: Gestacao) {
   if (gestacao.doadoraNome) return gestacao.doadoraNome;
   if (typeof gestacao.doadora === "string") return gestacao.doadora;
   if (typeof gestacao.doadora === "object" && gestacao.doadora?.nome) return gestacao.doadora.nome;
-  return gestacao.doadoraAnimalId ? `Animal #${gestacao.doadoraAnimalId}` : "Nao informada";
+  return gestacao.doadoraAnimalId ? `Animal #${gestacao.doadoraAnimalId}` : "Não informada";
 }
 
 function getPropriedadeNome(gestacao: Gestacao) {
   if (gestacao.propriedadeNome) return gestacao.propriedadeNome;
   if (typeof gestacao.cobertura === "object" && gestacao.cobertura?.propriedadeNome) return gestacao.cobertura.propriedadeNome;
-  return "Nao informada";
+  return "Não informada";
 }
 
 function getVeterinarioNome(gestacao: Gestacao) {
   if (gestacao.veterinarioNome) return gestacao.veterinarioNome;
   if (typeof gestacao.veterinario === "string") return gestacao.veterinario;
   if (typeof gestacao.veterinario === "object" && gestacao.veterinario?.nome) return gestacao.veterinario.nome;
-  return "Nao informado";
+  return "Não informado";
 }
 
 function getCheckupVeterinarioNome(checkup: CheckupGestacional) {
   if (checkup.veterinarioNome) return checkup.veterinarioNome;
   if (typeof checkup.veterinario === "string") return checkup.veterinario;
   if (typeof checkup.veterinario === "object" && checkup.veterinario?.nome) return checkup.veterinario.nome;
-  return "Nao informado";
+  return "Não informado";
 }
 
 function formatDate(value?: string | null) {

@@ -93,7 +93,7 @@ export default function NovaCobertura() {
           });
         }
       } catch (error) {
-        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar os dados da cobertura.");
+        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Não foi possível carregar os dados da cobertura.");
       } finally {
         if (isMounted) setIsLoading(false);
       }
@@ -149,7 +149,7 @@ export default function NovaCobertura() {
       setSuccessMsg("Cobertura cadastrada com sucesso.");
       window.setTimeout(() => navigate("/reproducao/coberturas"), 900);
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel salvar a cobertura.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível salvar a cobertura.");
     } finally {
       setIsSaving(false);
     }
@@ -163,7 +163,7 @@ export default function NovaCobertura() {
       </button>
 
       <div>
-        <h1 className="text-2xl font-bold text-brand-blue">{isEditing ? "Editar Cobertura / Inseminacao" : "Nova Cobertura / Inseminacao"}</h1>
+        <h1 className="text-2xl font-bold text-brand-blue">{isEditing ? "Editar Cobertura / Inseminação" : "Nova Cobertura / Inseminação"}</h1>
         <p className="mt-1 text-sm text-neutral-500">Registro de IA, TE, ICSI ou monta natural.</p>
       </div>
 
@@ -196,8 +196,8 @@ export default function NovaCobertura() {
             </Select>
 
             <div className="space-y-1.5">
-              <label htmlFor="veterinario" className="block text-sm font-semibold text-neutral-700">Veterinario Responsavel</label>
-              <input id="veterinario" type="text" value={usuarioLogado?.nome ?? usuarioLogado?.email ?? "Usuario logado"} disabled className="w-full cursor-not-allowed rounded-lg border border-gray-200 bg-gray-100 px-4 py-2.5 text-sm text-gray-500 outline-none" />
+              <label htmlFor="veterinario" className="block text-sm font-semibold text-neutral-700">Veterinário Responsável</label>
+              <input id="veterinario" type="text" value={usuarioLogado?.nome ?? usuarioLogado?.email ?? "Usuário logado"} disabled className="w-full cursor-not-allowed rounded-lg border border-gray-200 bg-gray-100 px-4 py-2.5 text-sm text-gray-500 outline-none" />
             </div>
           </div>
         </div>
@@ -213,15 +213,15 @@ export default function NovaCobertura() {
             </Select>
 
             <Select id="tipoSemen" label="Tipo Semen" value={semenDisabled ? "" : form.tipoSemen} onChange={(value) => updateForm("tipoSemen", value)} required={!semenDisabled} disabled={semenDisabled}>
-              <option value="">{semenDisabled ? "Nao se aplica" : "Selecione..."}</option>
+              <option value="">{semenDisabled ? "Não se aplica" : "Selecione..."}</option>
               {TIPO_SEMEN_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
             </Select>
           </div>
         </div>
 
         <div className="space-y-5 border-b border-neutral-100 p-6">
-          <h2 className="text-lg font-semibold text-brand-blue">Observacoes</h2>
-          <Textarea id="observacoes" label="Observacoes" value={form.observacoes} onChange={(value) => updateForm("observacoes", value)} rows={4} />
+          <h2 className="text-lg font-semibold text-brand-blue">Observações</h2>
+          <Textarea id="observacoes" label="Observações" value={form.observacoes} onChange={(value) => updateForm("observacoes", value)} rows={4} />
         </div>
 
         <div className="flex items-center justify-end gap-4 rounded-b-xl bg-neutral-50 px-6 py-4">

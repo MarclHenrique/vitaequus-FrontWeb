@@ -30,7 +30,7 @@ export default function ProntuariosClinicos() {
       try {
         setAnimais(await listarAnimais());
       } catch (error) {
-        setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar os animais.");
+        setErrorMsg(error instanceof Error ? error.message : "Não foi possível carregar os animais.");
       }
     }
 
@@ -75,8 +75,8 @@ export default function ProntuariosClinicos() {
     <div className="rounded-xl border border-neutral-200 bg-white shadow-sm">
       <div className="flex flex-col gap-4 border-b border-neutral-100 p-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold text-brand-blue sm:text-2xl">Prontuarios Clinicos</h1>
-          <p className="mt-1 text-sm text-neutral-500">Gestao de atendimentos, diagnosticos e tratamentos do plantel.</p>
+          <h1 className="text-xl font-bold text-brand-blue sm:text-2xl">Prontuários Clínicos</h1>
+          <p className="mt-1 text-sm text-neutral-500">Gestão de atendimentos, diagnósticos e tratamentos do plantel.</p>
         </div>
         <button type="button" onClick={() => navigate("/clinico/novo")} className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-blue/90 active:scale-[0.98]">
           <Plus className="h-4 w-4" />
@@ -87,7 +87,7 @@ export default function ProntuariosClinicos() {
       <div className="grid gap-3 border-b border-neutral-100 p-6 md:grid-cols-2 xl:grid-cols-[1fr_auto_auto_auto_auto] xl:items-center">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-          <input type="text" value={busca} onChange={(event) => { setBusca(event.target.value); setPage(0); }} placeholder="Buscar por animal, propriedade ou veterinario..." className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
+          <input type="text" value={busca} onChange={(event) => { setBusca(event.target.value); setPage(0); }} placeholder="Buscar por animal, propriedade ou veterinário..." className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
         </div>
 
         <select value={animalId} onChange={(event) => { setAnimalId(event.target.value); setPage(0); }} className={inputClass}>
@@ -107,7 +107,7 @@ export default function ProntuariosClinicos() {
       {(errorMsg || isLoading) && (
         <div className="space-y-2 border-b border-neutral-100 p-6">
           {isLoading && <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">Carregando atendimentos...</div>}
-          {(errorMsg || atendimentosQuery.error) && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{errorMsg || (atendimentosQuery.error instanceof Error ? atendimentosQuery.error.message : "Nao foi possivel carregar os atendimentos.")}</div>}
+          {(errorMsg || atendimentosQuery.error) && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{errorMsg || (atendimentosQuery.error instanceof Error ? atendimentosQuery.error.message : "Não foi possível carregar os atendimentos.")}</div>}
         </div>
       )}
 
@@ -118,10 +118,10 @@ export default function ProntuariosClinicos() {
               <th className="px-6 py-3">Data</th>
               <th className="px-6 py-3">Animal</th>
               <th className="px-6 py-3">Propriedade</th>
-              <th className="px-6 py-3">Veterinario</th>
+              <th className="px-6 py-3">Veterinário</th>
               <th className="px-6 py-3">Tipo</th>
-              <th className="px-6 py-3">Diagnostico</th>
-              <th className="px-6 py-3 text-right">Acoes</th>
+              <th className="px-6 py-3">Diagnóstico</th>
+              <th className="px-6 py-3 text-right">Ações</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-100">
@@ -139,7 +139,7 @@ export default function ProntuariosClinicos() {
                 <td className="px-6 py-4 text-neutral-600">{getPropriedadeNome(atendimento)}</td>
                 <td className="px-6 py-4 text-neutral-700">{getVeterinarioNome(atendimento)}</td>
                 <td className="px-6 py-4 text-neutral-600">{formatTipoAtendimento(atendimento.tipoAtendimento)}</td>
-                <td className="max-w-xs truncate px-6 py-4 text-neutral-600">{atendimento.diagnosticoPresuntivo || "Nao informado"}</td>
+                <td className="max-w-xs truncate px-6 py-4 text-neutral-600">{atendimento.diagnosticoPresuntivo || "Não informado"}</td>
                 <td className="px-6 py-4">
                   <div className="flex items-center justify-end">
                     <button type="button" onClick={() => navigate(`/clinico/${atendimento.id}`)} aria-label="Ver detalhes" title="Ver detalhes" className="rounded-lg p-2 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-brand-blue">
@@ -171,7 +171,7 @@ function getAnimalNome(atendimento: Atendimento) {
   if (atendimento.animalNome) return atendimento.animalNome;
   if (typeof atendimento.animal === "string") return atendimento.animal;
   if (typeof atendimento.animal === "object" && atendimento.animal?.nome) return atendimento.animal.nome;
-  return atendimento.animalId ? `Animal #${atendimento.animalId}` : "Nao informado";
+  return atendimento.animalId ? `Animal #${atendimento.animalId}` : "Não informado";
 }
 
 function getPropriedadeNome(atendimento: Atendimento) {
@@ -185,7 +185,7 @@ function getVeterinarioNome(atendimento: Atendimento) {
   if (atendimento.veterinarioNome) return atendimento.veterinarioNome;
   if (typeof atendimento.veterinario === "string") return atendimento.veterinario;
   if (typeof atendimento.veterinario === "object" && atendimento.veterinario?.nome) return atendimento.veterinario.nome;
-  return "Nao informado";
+  return "Não informado";
 }
 
 function getInitials(value: string) {
@@ -198,7 +198,7 @@ function getInitials(value: string) {
 }
 
 function formatDateTime(value?: string) {
-  if (!value) return "Nao informada";
+  if (!value) return "Não informada";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value.replace("T", " ");
   return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(date);

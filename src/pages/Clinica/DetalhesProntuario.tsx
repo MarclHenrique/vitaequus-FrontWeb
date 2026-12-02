@@ -49,7 +49,7 @@ export default function DetalhesProntuario() {
 
   async function carregarDados() {
     if (!id) {
-      setErrorMsg("Atendimento nao informado.");
+      setErrorMsg("Atendimento não informado.");
       setIsLoading(false);
       return;
     }
@@ -72,7 +72,7 @@ export default function DetalhesProntuario() {
         conduta: atendimentoData.conduta ?? "",
       });
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar o atendimento.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível carregar o atendimento.");
     } finally {
       setIsLoading(false);
     }
@@ -90,7 +90,7 @@ export default function DetalhesProntuario() {
       setAtendimento((prev) => ({ ...(prev ?? updated), ...updated, ...editForm }));
       setMessage("Atendimento atualizado com sucesso.");
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel atualizar o atendimento.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível atualizar o atendimento.");
     } finally {
       setIsSaving(false);
     }
@@ -105,7 +105,7 @@ export default function DetalhesProntuario() {
 
     try {
       if (!medForm.insumoId || !medForm.viaAdministracao || !medForm.dose.trim()) {
-        throw new Error("Preencha insumo, dose e via de administracao.");
+        throw new Error("Preencha insumo, dose e via de administração.");
       }
       const quantidadeAplicada = requirePositiveNumber(medForm.quantidadeAplicada, "Informe a quantidade aplicada maior que zero.");
 
@@ -120,16 +120,16 @@ export default function DetalhesProntuario() {
       await invalidateMedicacaoCaches(queryClient, id, medForm.insumoId);
       await carregarDados();
       setMedForm({ insumoId: "", dose: "", quantidadeAplicada: "", viaAdministracao: "", observacoes: "" });
-      setMessage("Medicacao adicionada com sucesso.");
+      setMessage("Medicação adicionada com sucesso.");
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel adicionar a medicacao.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível adicionar a medicação.");
     } finally {
       setIsSavingMed(false);
     }
   };
 
   const handleDeleteMedicacao = async (idMedicacao: number) => {
-    if (!id || !window.confirm("Deseja remover esta medicacao?")) return;
+    if (!id || !window.confirm("Deseja remover esta medicação?")) return;
     setDeletingMedId(idMedicacao);
     setMessage("");
     setErrorMsg("");
@@ -138,9 +138,9 @@ export default function DetalhesProntuario() {
       await excluirMedicacaoAtendimento(id, idMedicacao);
       await invalidateMedicacaoCaches(queryClient, id);
       await carregarDados();
-      setMessage("Medicacao removida com sucesso.");
+      setMessage("Medicação removida com sucesso.");
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel remover a medicacao.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível remover a medicação.");
     } finally {
       setDeletingMedId(null);
     }
@@ -161,7 +161,7 @@ export default function DetalhesProntuario() {
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-brand-blue">Detalhes do Prontuario Clinico</h1>
+          <h1 className="text-2xl font-bold text-brand-blue">Detalhes do Prontuário Clínico</h1>
           <p className="mt-1 text-sm font-medium text-neutral-500">
             Atendimento em <span className="font-semibold text-neutral-700">{formatDateTime(atendimento?.dataHora)}</span>
           </p>
@@ -183,33 +183,33 @@ export default function DetalhesProntuario() {
       {atendimento && (
         <div className="mx-auto max-w-4xl overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm print:border-none print:shadow-none">
           <div className="border-b border-neutral-200 p-6 md:p-8">
-            <h2 className="mb-6 text-lg font-semibold text-brand-blue">Informacoes Gerais</h2>
+            <h2 className="mb-6 text-lg font-semibold text-brand-blue">Informações Gerais</h2>
 
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <Info label="Paciente / Animal" value={getAnimalNome(atendimento)} />
               <Info label="Propriedade" value={getPropriedadeNome(atendimento)} />
-              <Info label="Veterinario Responsavel" value={getVeterinarioNome(atendimento)} />
+              <Info label="Veterinário Responsável" value={getVeterinarioNome(atendimento)} />
               <Info label="Tipo de Atendimento" value={formatTipoAtendimento(atendimento.tipoAtendimento)} />
             </div>
           </div>
 
           <div className="space-y-6 border-b border-neutral-200 p-6 md:p-8">
-            <h2 className="text-lg font-semibold text-brand-blue">Avaliacao Clinica</h2>
-            <ReadonlyBlock label="Queixa Principal / Historico" value={atendimento.queixaPrincipal} />
+            <h2 className="text-lg font-semibold text-brand-blue">Avaliação Clínica</h2>
+            <ReadonlyBlock label="Queixa Principal / Histórico" value={atendimento.queixaPrincipal} />
 
             <form onSubmit={handleSaveAtendimento} className="space-y-5 print:hidden">
-              <Textarea label="Diagnostico Presuntivo" value={editForm.diagnosticoPresuntivo} onChange={(value) => setEditForm((prev) => ({ ...prev, diagnosticoPresuntivo: value }))} rows={3} />
+              <Textarea label="Diagnóstico Presuntivo" value={editForm.diagnosticoPresuntivo} onChange={(value) => setEditForm((prev) => ({ ...prev, diagnosticoPresuntivo: value }))} rows={3} />
               <Textarea label="Conduta" value={editForm.conduta} onChange={(value) => setEditForm((prev) => ({ ...prev, conduta: value }))} rows={3} />
               <div className="flex justify-end">
                 <button type="submit" disabled={isSaving} className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-blue/90 disabled:opacity-70">
                   <Save className="h-4 w-4" />
-                  {isSaving ? "Salvando..." : "Salvar Diagnostico e Conduta"}
+                  {isSaving ? "Salvando..." : "Salvar Diagnóstico e Conduta"}
                 </button>
               </div>
             </form>
 
             <div className="hidden print:block">
-              <ReadonlyBlock label="Diagnostico Presuntivo" value={editForm.diagnosticoPresuntivo} />
+              <ReadonlyBlock label="Diagnóstico Presuntivo" value={editForm.diagnosticoPresuntivo} />
               <ReadonlyBlock label="Conduta" value={editForm.conduta} />
             </div>
           </div>
@@ -217,11 +217,11 @@ export default function DetalhesProntuario() {
           <div className="space-y-6 p-6 md:p-8">
             <div className="flex items-center gap-2">
               <Syringe className="h-5 w-5 text-brand-blue" />
-              <h2 className="text-lg font-semibold text-brand-blue">Medicacoes Administradas</h2>
+              <h2 className="text-lg font-semibold text-brand-blue">Medicações Administradas</h2>
             </div>
 
             {medicacoes.length === 0 ? (
-              <p className="text-sm italic text-neutral-500">Nenhuma medicacao registrada neste atendimento.</p>
+              <p className="text-sm italic text-neutral-500">Nenhuma medicação registrada neste atendimento.</p>
             ) : (
               <div className="grid gap-4">
                 {medicacoes.map((med) => (
@@ -231,9 +231,9 @@ export default function DetalhesProntuario() {
                       <Info label="Dose" value={med.dose} compact />
                       <Info label="Quantidade" value={formatQuantidadeAplicada(med)} compact />
                       <Info label="Via de Admin." value={formatViaAdministracao(med.viaAdministracao)} compact />
-                      <Info label="Observacoes" value={med.observacoes || "-"} compact />
+                      <Info label="Observações" value={med.observacoes || "-"} compact />
                       <div className="flex items-center justify-end print:hidden">
-                        <button type="button" onClick={() => handleDeleteMedicacao(med.id)} disabled={deletingMedId === med.id} aria-label="Remover medicacao" title="Remover medicacao" className="rounded-lg p-2 text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-60">
+                        <button type="button" onClick={() => handleDeleteMedicacao(med.id)} disabled={deletingMedId === med.id} aria-label="Remover medicação" title="Remover medicação" className="rounded-lg p-2 text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-60">
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
@@ -254,7 +254,7 @@ export default function DetalhesProntuario() {
                 <option value="">Selecione...</option>
                 {VIAS.map((via) => <option key={via.value} value={via.value}>{via.label}</option>)}
               </Select>
-              <Input label="Observacoes" value={medForm.observacoes} onChange={(value) => setMedForm((prev) => ({ ...prev, observacoes: value }))} placeholder="Ex: Diluido" />
+              <Input label="Observações" value={medForm.observacoes} onChange={(value) => setMedForm((prev) => ({ ...prev, observacoes: value }))} placeholder="Ex: Diluido" />
               <button type="submit" disabled={isSavingMed} className="inline-flex items-center justify-center gap-2 rounded-lg border border-brand-blue bg-white px-4 py-2.5 text-sm font-semibold text-brand-blue disabled:opacity-70">
                 <Plus className="h-4 w-4" />
                 {isSavingMed ? "Adicionando..." : "Adicionar"}
@@ -271,7 +271,7 @@ function Info({ label, value, compact = false }: { label: string; value: string;
   return (
     <div className="space-y-1">
       <span className={`block font-semibold text-neutral-500 ${compact ? "text-xs" : "text-xs uppercase tracking-wider text-neutral-400"}`}>{label}</span>
-      <p className={`font-medium text-neutral-900 ${compact ? "text-sm" : "text-base"}`}>{value || "Nao informado"}</p>
+      <p className={`font-medium text-neutral-900 ${compact ? "text-sm" : "text-base"}`}>{value || "Não informado"}</p>
     </div>
   );
 }
@@ -281,7 +281,7 @@ function ReadonlyBlock({ label, value }: { label: string; value?: string }) {
     <div className="space-y-2">
       <span className="text-xs font-bold uppercase tracking-wider text-neutral-400">{label}</span>
       <div className="rounded-lg bg-neutral-50 p-4 leading-relaxed text-neutral-700">
-        <p>{value || "Nao informado"}</p>
+        <p>{value || "Não informado"}</p>
       </div>
     </div>
   );
@@ -333,7 +333,7 @@ function getAnimalNome(atendimento: Atendimento) {
   if (atendimento.animalNome) return atendimento.animalNome;
   if (typeof atendimento.animal === "string") return atendimento.animal;
   if (typeof atendimento.animal === "object" && atendimento.animal?.nome) return atendimento.animal.nome;
-  return atendimento.animalId ? `Animal #${atendimento.animalId}` : "Nao informado";
+  return atendimento.animalId ? `Animal #${atendimento.animalId}` : "Não informado";
 }
 
 function getPropriedadeNome(atendimento: Atendimento) {
@@ -347,7 +347,7 @@ function getVeterinarioNome(atendimento: Atendimento) {
   if (atendimento.veterinarioNome) return atendimento.veterinarioNome;
   if (typeof atendimento.veterinario === "string") return atendimento.veterinario;
   if (typeof atendimento.veterinario === "object" && atendimento.veterinario?.nome) return atendimento.veterinario.nome;
-  return "Nao informado";
+  return "Não informado";
 }
 
 function getInsumoNome(med: MedicacaoAtendimento, insumosById: Map<number, string>) {
@@ -383,7 +383,7 @@ function requirePositiveNumber(value: string, message: string) {
 }
 
 function formatDateTime(value?: string) {
-  if (!value) return "Nao informada";
+  if (!value) return "Não informada";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value.replace("T", " ");
   return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(date);

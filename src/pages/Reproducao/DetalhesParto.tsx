@@ -22,7 +22,7 @@ import {
 
 export const TIPO_PARTO_LABEL: Record<TipoParto, string> = {
   NORMAL: "Normal",
-  DISTOCICO: "Distocico",
+  DISTOCICO: "Distócico",
   CESARIANA: "Cesariana",
 };
 
@@ -41,13 +41,13 @@ export const CONDICAO_NEONATO_LABEL: Record<CondicaoNeonato, string> = {
   NORMAL: "Normal",
   PREMATURO: "Prematuro",
   FRACO: "Fraco",
-  NECESSITA_OBSERVACAO: "Necessita observacao",
+  NECESSITA_OBSERVACAO: "Necessita observação",
   INTERNADO: "Internado",
 };
 
 export const SEXO_LABEL: Record<SexoPotro, string> = {
   M: "Macho",
-  F: "Femea",
+  F: "Fêmea",
 };
 
 export default function DetalhesParto() {
@@ -76,7 +76,7 @@ export default function DetalhesParto() {
         setParto(partoData);
         setPotros(potrosData.length > 0 ? potrosData : partoData.potros ?? []);
       } catch (error) {
-        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar o parto.");
+        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Não foi possível carregar o parto.");
       } finally {
         if (isMounted) setIsLoading(false);
       }
@@ -93,7 +93,7 @@ export default function DetalhesParto() {
   }
 
   if (!parto) {
-    return <div className="rounded-xl border border-neutral-200 bg-white p-6 text-sm text-red-600 shadow-sm">{errorMsg || "Parto nao encontrado."}</div>;
+    return <div className="rounded-xl border border-neutral-200 bg-white p-6 text-sm text-red-600 shadow-sm">{errorMsg || "Parto não encontrado."}</div>;
   }
 
   return (
@@ -119,14 +119,14 @@ export default function DetalhesParto() {
 
         <div className="grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-4">
           <Info label="Propriedade" value={getPropriedadeNome(parto)} />
-          <Info label="Veterinario" value={getVeterinarioNome(parto)} />
+          <Info label="Veterinário" value={getVeterinarioNome(parto)} />
           <Info label="Tipo" value={formatTipoParto(parto.tipoParto)} />
           <Info label="Resultado" value={formatResultadoParto(parto.resultadoParto)} />
           <div className="sm:col-span-2">
-            <Info label="Intercorrencias" value={parto.intercorrencias || "-"} />
+            <Info label="Intercorrências" value={parto.intercorrencias || "-"} />
           </div>
           <div className="sm:col-span-2">
-            <Info label="Observacoes" value={parto.observacoes || "-"} />
+            <Info label="Observações" value={parto.observacoes || "-"} />
           </div>
         </div>
       </div>
@@ -142,14 +142,14 @@ export default function DetalhesParto() {
             <thead>
               <tr className="border-b border-neutral-100 bg-neutral-50 text-xs font-semibold uppercase tracking-wider text-neutral-400">
                 <th className="px-6 py-3">Nome</th>
-                <th className="px-6 py-3">Identificacao</th>
+                <th className="px-6 py-3">Identificação</th>
                 <th className="px-6 py-3">Sexo</th>
                 <th className="px-6 py-3">Pelagem</th>
                 <th className="px-6 py-3">Peso</th>
                 <th className="px-6 py-3">Resultado</th>
-                <th className="px-6 py-3">Condicao</th>
+                <th className="px-6 py-3">Condição</th>
                 <th className="px-6 py-3">Animal Criado</th>
-                <th className="px-6 py-3">Observacoes</th>
+                <th className="px-6 py-3">Observações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
@@ -198,7 +198,7 @@ function getDoadoraNome(parto: Parto) {
   if (gestacao && typeof gestacao === "object" && gestacao.doadoraNome) return gestacao.doadoraNome;
   if (gestacao && typeof gestacao === "object" && typeof gestacao.doadora === "object" && gestacao.doadora?.nome) return gestacao.doadora.nome;
   if (gestacao && typeof gestacao === "object" && typeof gestacao.doadora === "string") return gestacao.doadora;
-  return parto.gestacaoId ? `Gestacao #${parto.gestacaoId}` : "Nao informada";
+  return parto.gestacaoId ? `Gestacao #${parto.gestacaoId}` : "Não informada";
 }
 
 function getPropriedadeNome(parto: Parto) {
@@ -212,7 +212,7 @@ function getVeterinarioNome(parto: Parto) {
   if (parto.veterinarioNome) return parto.veterinarioNome;
   if (typeof parto.veterinario === "string") return parto.veterinario;
   if (typeof parto.veterinario === "object" && parto.veterinario?.nome) return parto.veterinario.nome;
-  return "Nao informado";
+  return "Não informado";
 }
 
 function formatDateTime(value?: string) {

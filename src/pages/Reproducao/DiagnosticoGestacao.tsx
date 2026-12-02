@@ -75,7 +75,7 @@ export default function DiagnosticoGestacao() {
           });
         }
       } catch (error) {
-        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar os dados do diagnostico.");
+        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Não foi possível carregar os dados do diagnóstico.");
       } finally {
         if (isMounted) setIsLoading(false);
       }
@@ -119,22 +119,22 @@ export default function DiagnosticoGestacao() {
           resultado,
           observacoes: form.observacoes,
         });
-        setSuccessMsg("Resultado da gestacao atualizado com sucesso.");
+        setSuccessMsg("Resultado da gestação atualizado com sucesso.");
         window.setTimeout(() => navigate("/reproducao/gestacoes"), 900);
         return;
       }
 
       await criarGestacao({
         coberturaId: requireNumber(form.coberturaId, "Selecione a cobertura de referencia."),
-        dataDiagnosticoInicial: requireDate(form.dataDiagnosticoInicial, "Informe a data do diagnostico inicial."),
+        dataDiagnosticoInicial: requireDate(form.dataDiagnosticoInicial, "Informe a data do diagnóstico inicial."),
         resultado,
         dataPrevisaoParto: resultado === "PRENHE" ? form.dataPrevisaoParto || null : null,
         observacoes: form.observacoes,
       });
-      setSuccessMsg("Diagnostico de gestacao cadastrado com sucesso.");
+      setSuccessMsg("Diagnóstico de gestação cadastrado com sucesso.");
       window.setTimeout(() => navigate("/reproducao/gestacoes"), 900);
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel salvar o diagnostico de gestacao.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível salvar o diagnóstico de gestação.");
     } finally {
       setIsSaving(false);
     }
@@ -148,8 +148,8 @@ export default function DiagnosticoGestacao() {
       </button>
 
       <div>
-        <h1 className="text-2xl font-bold text-brand-blue">{isUpdatingResult ? "Atualizar Resultado da Gestacao" : "Diagnostico de Gestacao"}</h1>
-        <p className="mt-1 text-sm text-neutral-500">Confirmacao de prenhez e acompanhamento do desenvolvimento embrionario.</p>
+        <h1 className="text-2xl font-bold text-brand-blue">{isUpdatingResult ? "Atualizar Resultado da Gestação" : "Diagnóstico de Gestação"}</h1>
+        <p className="mt-1 text-sm text-neutral-500">Confirmação de prenhez e acompanhamento do desenvolvimento embrionário.</p>
       </div>
 
       {(successMsg || errorMsg || isLoading) && (
@@ -162,7 +162,7 @@ export default function DiagnosticoGestacao() {
 
       <form onSubmit={handleSubmit} className="mx-auto max-w-4xl rounded-xl border border-neutral-200 bg-white shadow-sm">
         <div className="space-y-5 border-b border-neutral-100 p-6">
-          <h2 className="text-lg font-semibold text-brand-blue">Historico Base</h2>
+          <h2 className="text-lg font-semibold text-brand-blue">Histórico Base</h2>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <Select id="cobertura" label="Cobertura de Referencia" value={form.coberturaId} onChange={handleCoberturaChange} required disabled={isLoading || isUpdatingResult}>
@@ -170,22 +170,22 @@ export default function DiagnosticoGestacao() {
               {coberturas.map((cobertura) => <option key={cobertura.id} value={cobertura.id}>{formatCoberturaLabel(cobertura)}</option>)}
             </Select>
 
-            <ReadonlyInput id="doadora" label="Egua (Receptora / Doadora)" value={getCoberturaDoadoraNome(coberturaSelecionada)} />
+            <ReadonlyInput id="doadora" label="Égua (Receptora / Doadora)" value={getCoberturaDoadoraNome(coberturaSelecionada)} />
             <ReadonlyInput id="propriedade" label="Propriedade" value={getCoberturaPropriedadeNome(coberturaSelecionada)} />
             <ReadonlyInput id="dataCobertura" label="Data/Hora da Cobertura" value={formatDateTime(coberturaSelecionada?.dataHora)} />
 
             <div className="space-y-1.5 sm:col-span-2">
-              <label htmlFor="veterinario" className="block text-sm font-semibold text-neutral-700">Veterinario Responsavel</label>
-              <input id="veterinario" type="text" value={usuarioLogado?.nome ?? usuarioLogado?.email ?? "Usuario logado"} disabled className="w-full cursor-not-allowed rounded-lg border border-gray-200 bg-gray-100 px-4 py-2.5 text-sm text-gray-500 outline-none" />
+              <label htmlFor="veterinario" className="block text-sm font-semibold text-neutral-700">Veterinário Responsável</label>
+              <input id="veterinario" type="text" value={usuarioLogado?.nome ?? usuarioLogado?.email ?? "Usuário logado"} disabled className="w-full cursor-not-allowed rounded-lg border border-gray-200 bg-gray-100 px-4 py-2.5 text-sm text-gray-500 outline-none" />
             </div>
           </div>
         </div>
 
         <div className="space-y-5 border-b border-neutral-100 p-6">
-          <h2 className="text-lg font-semibold text-brand-blue">Resultado do Diagnostico</h2>
+          <h2 className="text-lg font-semibold text-brand-blue">Resultado do Diagnóstico</h2>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <Input id="dataDiagnosticoInicial" label="Data do Diagnostico Inicial" type="date" value={form.dataDiagnosticoInicial} onChange={(value) => updateForm("dataDiagnosticoInicial", value)} required disabled={isUpdatingResult} />
+            <Input id="dataDiagnosticoInicial" label="Data do Diagnóstico Inicial" type="date" value={form.dataDiagnosticoInicial} onChange={(value) => updateForm("dataDiagnosticoInicial", value)} required disabled={isUpdatingResult} />
 
             <Select id="resultado" label="Resultado (Status)" value={form.resultado} onChange={(value) => updateForm("resultado", value)} required>
               <option value="">Selecione...</option>
@@ -195,14 +195,14 @@ export default function DiagnosticoGestacao() {
 
           {isPrenhe && !isUpdatingResult && (
             <div className="rounded-lg border border-green-200 bg-green-50 p-4">
-              <Input id="dataPrevisaoParto" label="Data Previsao de Parto" type="date" value={form.dataPrevisaoParto} onChange={(value) => updateForm("dataPrevisaoParto", value)} />
+              <Input id="dataPrevisaoParto" label="Data Previsão de Parto" type="date" value={form.dataPrevisaoParto} onChange={(value) => updateForm("dataPrevisaoParto", value)} />
             </div>
           )}
         </div>
 
         <div className="space-y-5 border-b border-neutral-100 p-6">
-          <h2 className="text-lg font-semibold text-brand-blue">Conduta e Observacoes</h2>
-          <Textarea id="observacoes" label="Observacoes Ultrassonograficas" value={form.observacoes} onChange={(value) => updateForm("observacoes", value)} rows={4} />
+          <h2 className="text-lg font-semibold text-brand-blue">Conduta e Observações</h2>
+          <Textarea id="observacoes" label="Observações Ultrassonográficas" value={form.observacoes} onChange={(value) => updateForm("observacoes", value)} rows={4} />
         </div>
 
         <div className="flex items-center justify-end gap-4 rounded-b-xl bg-neutral-50 px-6 py-4">
@@ -211,7 +211,7 @@ export default function DiagnosticoGestacao() {
           </button>
           <button type="submit" disabled={isSaving || isLoading} className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-blue/90 disabled:opacity-70">
             <Save className="h-4 w-4" />
-            {isSaving ? "Salvando..." : "Salvar Diagnostico"}
+            {isSaving ? "Salvando..." : "Salvar Diagnóstico"}
           </button>
         </div>
       </form>
@@ -225,7 +225,7 @@ function requireNumber(value: string, message: string) {
 }
 
 function requireResultado(value: "" | ResultadoGestacao): ResultadoGestacao {
-  if (!value) throw new Error("Selecione o resultado da gestacao.");
+  if (!value) throw new Error("Selecione o resultado da gestação.");
   return value;
 }
 
@@ -266,7 +266,7 @@ function getCoberturaPropriedadeNome(cobertura?: Cobertura) {
 }
 
 function formatDateTime(value?: string) {
-  if (!value) return "Data nao informada";
+  if (!value) return "Data não informada";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value.replace("T", " ");
   return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(date);

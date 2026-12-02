@@ -44,7 +44,7 @@ const INITIAL: PropriedadeForm = {
 const TIPOS_VINCULO: TipoVinculoProprietario[] = ["DONO", "ARRENDATARIO", "RESPONSAVEL", "SOCIO"];
 const TIPOS_PROPRIEDADE: Array<{ value: TipoPropriedade; label: string }> = [
   { value: "HARAS", label: "Haras" },
-  { value: "CENTRO_DE_REPRODUCAO", label: "Centro de Reproducao" },
+  { value: "CENTRO_DE_REPRODUCAO", label: "Centro de Reprodução" },
   { value: "FAZENDA", label: "Fazenda" },
 ];
 
@@ -66,7 +66,7 @@ export default function EditarPropriedade() {
 
     async function carregarDados() {
       if (!id) {
-        setErrorMsg("Propriedade nao informada.");
+        setErrorMsg("Propriedade não informada.");
         setIsLoading(false);
         return;
       }
@@ -81,7 +81,7 @@ export default function EditarPropriedade() {
         const propriedade = listaPropriedades.find((item) => String(item.id) === id);
 
         if (!propriedade) {
-          throw new Error("Propriedade nao encontrada.");
+          throw new Error("Propriedade não encontrada.");
         }
 
         if (isMounted) {
@@ -114,7 +114,7 @@ export default function EditarPropriedade() {
         }
       } catch (error) {
         if (isMounted) {
-          setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar a propriedade.");
+          setErrorMsg(error instanceof Error ? error.message : "Não foi possível carregar a propriedade.");
         }
       } finally {
         if (isMounted) {
@@ -140,7 +140,7 @@ export default function EditarPropriedade() {
     event.preventDefault();
 
     if (!id) {
-      setErrorMsg("Propriedade nao informada.");
+      setErrorMsg("Propriedade não informada.");
       return;
     }
 
@@ -163,7 +163,7 @@ export default function EditarPropriedade() {
       setSuccessMsg("Propriedade atualizada com sucesso.");
       window.setTimeout(() => navigate("/cadastros"), 1200);
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel atualizar a propriedade.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível atualizar a propriedade.");
     } finally {
       setIsSaving(false);
     }
@@ -171,7 +171,7 @@ export default function EditarPropriedade() {
 
   const handleDelete = async () => {
     if (!id) {
-      setErrorMsg("Propriedade nao informada.");
+      setErrorMsg("Propriedade não informada.");
       return;
     }
 
@@ -188,7 +188,7 @@ export default function EditarPropriedade() {
       setSuccessMsg("Propriedade excluida com sucesso.");
       window.setTimeout(() => navigate("/cadastros"), 1200);
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel excluir a propriedade.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível excluir a propriedade.");
     } finally {
       setIsSaving(false);
     }
@@ -218,13 +218,13 @@ export default function EditarPropriedade() {
 
   const handleSalvarTipoVinculo = async (proprietarioId: number) => {
     if (!id) {
-      setErrorMsg("Propriedade nao informada.");
+      setErrorMsg("Propriedade não informada.");
       return;
     }
 
     const tipoVinculo = tiposVinculo[proprietarioId];
     if (!tipoVinculo) {
-      setErrorMsg("Selecione o tipo de vinculo.");
+      setErrorMsg("Selecione o tipo de vínculo.");
       return;
     }
 
@@ -238,9 +238,9 @@ export default function EditarPropriedade() {
       if (String(form.proprietarioId) === String(proprietarioId)) {
         setForm((prev) => ({ ...prev, tipoVinculo }));
       }
-      setSuccessMsg("Tipo de vinculo atualizado com sucesso.");
+      setSuccessMsg("Tipo de vínculo atualizado com sucesso.");
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel alterar o tipo de vinculo.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível alterar o tipo de vínculo.");
     } finally {
       setSavingVinculoId(null);
     }
@@ -285,7 +285,7 @@ export default function EditarPropriedade() {
         )}
 
         <div className="space-y-5 border-b border-neutral-100 p-6">
-          <h2 className="text-lg font-semibold text-brand-blue">Identificacao</h2>
+          <h2 className="text-lg font-semibold text-brand-blue">Identificação</h2>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label htmlFor="nome" className="block text-sm font-semibold text-neutral-700">
@@ -296,7 +296,7 @@ export default function EditarPropriedade() {
                 type="text"
                 value={form.nome}
                 onChange={(event) => update("nome", event.target.value)}
-                placeholder="Ex: Haras Boa Esperanca"
+                placeholder="Ex: Haras Boa Esperança"
                 className={inputClass}
                 required
                 disabled={isLoading}
@@ -326,7 +326,7 @@ export default function EditarPropriedade() {
         </div>
 
         <div className="space-y-5 border-b border-neutral-100 p-6">
-          <h2 className="text-lg font-semibold text-brand-blue">Vinculo</h2>
+          <h2 className="text-lg font-semibold text-brand-blue">Vínculo</h2>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label htmlFor="proprietarioId" className="block text-sm font-semibold text-neutral-700">
@@ -368,7 +368,7 @@ export default function EditarPropriedade() {
           </div>
           {proprietariosVinculados.length > 0 && (
             <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-neutral-700">Proprietarios vinculados</h3>
+              <h3 className="text-sm font-semibold text-neutral-700">Proprietários vinculados</h3>
               <div className="space-y-3">
                 {proprietariosVinculados.map((proprietario) => {
                   if (typeof proprietario.id !== "number") return null;
@@ -377,7 +377,7 @@ export default function EditarPropriedade() {
                     <div key={proprietario.id} className="grid gap-3 rounded-lg border border-neutral-100 bg-neutral-50 p-3 sm:grid-cols-[1fr_180px_auto] sm:items-center">
                       <div>
                         <p className="text-sm font-semibold text-neutral-800">{proprietario.nome ?? `Proprietario #${proprietario.id}`}</p>
-                        <p className="text-xs text-neutral-500">{proprietario.nrDocumento ?? proprietario.email ?? "Documento nao informado"}</p>
+                        <p className="text-xs text-neutral-500">{proprietario.nrDocumento ?? proprietario.email ?? "Documento não informado"}</p>
                       </div>
                       <select
                         value={tiposVinculo[proprietario.id] ?? "DONO"}
@@ -409,7 +409,7 @@ export default function EditarPropriedade() {
         </div>
 
         <div className="space-y-5 border-b border-neutral-100 p-6">
-          <h2 className="text-lg font-semibold text-brand-blue">Localizacao</h2>
+          <h2 className="text-lg font-semibold text-brand-blue">Localização</h2>
           <div className="space-y-1.5">
             <label htmlFor="endereco" className="block text-sm font-semibold text-neutral-700">
               Endereco
@@ -435,7 +435,7 @@ export default function EditarPropriedade() {
                 type="text"
                 value={form.cidade}
                 onChange={(event) => update("cidade", event.target.value)}
-                placeholder="Ex: Sao Luis"
+                placeholder="Ex: São Luis"
                 className={inputClass}
                 required
                 disabled={isLoading}
@@ -521,7 +521,7 @@ export default function EditarPropriedade() {
               className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-blue/90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
             >
               <Save className="h-4 w-4" />
-              {isSaving ? "Salvando..." : "Salvar Alteracoes"}
+              {isSaving ? "Salvando..." : "Salvar Alterações"}
             </button>
           </div>
         </div>

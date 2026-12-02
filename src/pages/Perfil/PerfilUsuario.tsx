@@ -123,7 +123,7 @@ export default function PerfilUsuario() {
         });
       }
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar o perfil do veterinario.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível carregar o perfil do veterinário.");
     } finally {
       setIsLoading(false);
     }
@@ -148,7 +148,7 @@ export default function PerfilUsuario() {
       setIsEditingPerfil(false);
       showToast("Perfil atualizado com sucesso.");
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel atualizar o perfil do veterinario.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível atualizar o perfil do veterinário.");
     } finally {
       setIsSavingPerfil(false);
     }
@@ -164,7 +164,7 @@ export default function PerfilUsuario() {
     setErrorMsg("");
 
     if (senha.novaSenha !== senha.confirmarNovaSenha) {
-      setErrorMsg("As novas senhas nao conferem.");
+      setErrorMsg("As novas senhas não conferem.");
       return;
     }
 
@@ -179,7 +179,7 @@ export default function PerfilUsuario() {
       setIsChangingPassword(false);
       showToast("Senha alterada com sucesso.");
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel alterar a senha.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível alterar a senha.");
     } finally {
       setIsSavingSenha(false);
     }
@@ -225,7 +225,7 @@ export default function PerfilUsuario() {
 
       <main className="mx-auto w-full max-w-6xl p-6">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-brand-blue">Perfil do Veterinario</h1>
+          <h1 className="text-3xl font-bold text-brand-blue">Perfil do Veterinário</h1>
           <p className="mt-1 text-neutral-500">Gerencie seus dados profissionais e credenciais de acesso.</p>
         </div>
 
@@ -243,7 +243,7 @@ export default function PerfilUsuario() {
                   <div className="rounded-lg bg-brand-blue/10 p-2">
                     <User className="h-6 w-6" />
                   </div>
-                  <h2 className="text-xl font-bold">Dados do Veterinario</h2>
+                  <h2 className="text-xl font-bold">Dados do Veterinário</h2>
                 </div>
 
                 {!isEditingPerfil ? (
@@ -409,7 +409,7 @@ export default function PerfilUsuario() {
                   />
                 </div>
               ) : (
-                <p className="text-sm text-neutral-500">Use esta area para atualizar sua senha de acesso.</p>
+                <p className="text-sm text-neutral-500">Use esta área para atualizar sua senha de acesso.</p>
               )}
             </div>
           </section>
@@ -424,7 +424,7 @@ export default function PerfilUsuario() {
               </div>
 
               <div className="space-y-4">
-                <ReadOnlySummary label="Veterinario" value={perfil.nome} />
+                <ReadOnlySummary label="Veterinário" value={perfil.nome} />
                 <ReadOnlySummary label="E-mail" value={perfil.email} />
                 <ReadOnlySummary label="Role" value={perfil.role} />
               </div>
@@ -450,7 +450,7 @@ function Field({
   return (
     <div className="space-y-1.5">
       <label className="block text-sm font-semibold text-neutral-700">{label}</label>
-      {isEditing ? input : <p className="py-2.5 font-medium text-neutral-900">{value || "Nao informado"}</p>}
+      {isEditing ? input : <p className="py-2.5 font-medium text-neutral-900">{value || "Não informado"}</p>}
     </div>
   );
 }
@@ -478,7 +478,7 @@ function ReadOnlySummary({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border border-neutral-100 bg-neutral-50 p-4">
       <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400">{label}</p>
-      <p className="mt-1 break-words text-sm font-semibold text-neutral-800">{value || "Nao informado"}</p>
+      <p className="mt-1 break-words text-sm font-semibold text-neutral-800">{value || "Não informado"}</p>
     </div>
   );
 }

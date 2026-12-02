@@ -8,9 +8,9 @@ import { excluirInsumo, listarInsumosPaginado, type Insumo, type TipoInsumo } fr
 
 const TIPO_LABEL: Record<TipoInsumo, string> = {
   MEDICAMENTO: "Medicamento",
-  HORMONIO: "Hormonio",
+  HORMONIO: "Hormônio",
   VACINA: "Vacina",
-  VERMIFUGO: "Vermifugo",
+  VERMIFUGO: "Vermífugo",
 };
 
 const TIPO_BADGE: Record<TipoInsumo, string> = {
@@ -43,7 +43,7 @@ export default function EstoqueFarmacia() {
       try {
         setFornecedores(await listarFornecedores());
       } catch (error) {
-        setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar os fornecedores.");
+        setErrorMsg(error instanceof Error ? error.message : "Não foi possível carregar os fornecedores.");
       }
     }
 
@@ -71,7 +71,7 @@ export default function EstoqueFarmacia() {
       setMessage("Insumo removido com sucesso.");
       await queryClient.invalidateQueries({ queryKey: ["insumos"] });
     },
-    onError: (error) => setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel excluir o insumo."),
+    onError: (error) => setErrorMsg(error instanceof Error ? error.message : "Não foi possível excluir o insumo."),
     onSettled: () => setIsDeletingId(null),
   });
 
@@ -102,8 +102,8 @@ export default function EstoqueFarmacia() {
     <div className="rounded-xl border border-neutral-200 bg-white shadow-sm">
       <div className="flex flex-col gap-4 border-b border-neutral-100 p-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold text-brand-blue sm:text-2xl">Farmacia e Estoque</h1>
-          <p className="mt-1 text-sm text-neutral-500">Controle de medicamentos, hormonios, vacinas e vermifugos.</p>
+          <h1 className="text-xl font-bold text-brand-blue sm:text-2xl">Farmácia e Estoque</h1>
+          <p className="mt-1 text-sm text-neutral-500">Controle de medicamentos, hormônios, vacinas e vermífugos.</p>
         </div>
         <button type="button" onClick={() => navigate("/farmacia/novo")} className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-blue/90 active:scale-[0.98]">
           <Plus className="h-4 w-4" />
@@ -132,14 +132,14 @@ export default function EstoqueFarmacia() {
           Estoque baixo
         </label>
 
-        <input type="date" value={vencendoAte} onChange={(event) => { setVencendoAte(event.target.value); setPage(0); }} title="Vencendo ate" className={inputClass} />
+        <input type="date" value={vencendoAte} onChange={(event) => { setVencendoAte(event.target.value); setPage(0); }} title="Vencendo até" className={inputClass} />
       </div>
 
       {(message || errorMsg || isLoading) && (
         <div className="space-y-2 border-b border-neutral-100 p-6">
           {isLoading && <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">Carregando insumos...</div>}
           {message && <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">{message}</div>}
-          {(errorMsg || insumosQuery.error) && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{errorMsg || (insumosQuery.error instanceof Error ? insumosQuery.error.message : "Nao foi possivel carregar os insumos.")}</div>}
+          {(errorMsg || insumosQuery.error) && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{errorMsg || (insumosQuery.error instanceof Error ? insumosQuery.error.message : "Não foi possível carregar os insumos.")}</div>}
         </div>
       )}
 
@@ -153,7 +153,7 @@ export default function EstoqueFarmacia() {
               <th className="px-6 py-3">Estoque</th>
               <th className="px-6 py-3">Validade</th>
               <th className="px-6 py-3">Fornecedor</th>
-              <th className="px-6 py-3 text-right">Acoes</th>
+              <th className="px-6 py-3 text-right">Ações</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-100">
@@ -165,7 +165,7 @@ export default function EstoqueFarmacia() {
                 <tr key={item.id} className={`transition-colors hover:bg-neutral-50 ${baixo ? "bg-amber-50/40" : ""}`}>
                   <td className="px-6 py-4">
                     <p className="font-semibold text-neutral-800">{item.nomeComercial}</p>
-                    <p className="text-xs text-neutral-400">{item.principioAtivo || "Principio ativo nao informado"}</p>
+                    <p className="text-xs text-neutral-400">{item.principioAtivo || "Princípio ativo não informado"}</p>
                   </td>
                   <td className="px-6 py-4">
                     <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${TIPO_BADGE[item.tipo] ?? "bg-neutral-100 text-neutral-600"}`}>
@@ -214,11 +214,11 @@ export default function EstoqueFarmacia() {
 }
 
 function getFornecedorNome(insumo: Insumo) {
-  return insumo.fornecedorNome || insumo.fornecedor?.nome || "Nao informado";
+  return insumo.fornecedorNome || insumo.fornecedor?.nome || "Não informado";
 }
 
 function formatDateToDisplay(value?: string) {
-  if (!value) return "Nao informada";
+  if (!value) return "Não informada";
   const [year, month, day] = value.split("-");
   if (!year || !month || !day) return value;
   return `${day}/${month}/${year}`;

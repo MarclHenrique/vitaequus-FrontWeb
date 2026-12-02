@@ -34,7 +34,7 @@ export default function NovoFornecedor() {
       setSuccessMsg("Fornecedor cadastrado com sucesso.");
       window.setTimeout(() => navigate("/cadastros", { state: { activeTab: "fornecedores" } }), 900);
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel cadastrar o fornecedor.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível cadastrar o fornecedor.");
     } finally {
       setIsSaving(false);
     }
@@ -69,7 +69,7 @@ export default function NovoFornecedor() {
         </div>
 
         <div className="space-y-5 border-b border-neutral-100 p-6">
-          <h2 className="text-lg font-semibold text-brand-blue">Comunicacao</h2>
+          <h2 className="text-lg font-semibold text-brand-blue">Comunicação</h2>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <Input id="telefone" label="Telefone / WhatsApp" value={form.telefone} onChange={(value) => update("telefone", value)} required placeholder="98999999999" />
             <Input id="email" label="E-mail Comercial" type="email" value={form.email} onChange={(value) => update("email", value)} required placeholder="contato@agrovet.com" />

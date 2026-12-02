@@ -28,7 +28,7 @@ export default function EditarFornecedor() {
 
     async function carregarFornecedor() {
       if (!id) {
-        setErrorMsg("Fornecedor nao informado.");
+        setErrorMsg("Fornecedor não informado.");
         setIsLoading(false);
         return;
       }
@@ -44,7 +44,7 @@ export default function EditarFornecedor() {
           });
         }
       } catch (error) {
-        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar o fornecedor.");
+        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Não foi possível carregar o fornecedor.");
       } finally {
         if (isMounted) setIsLoading(false);
       }
@@ -70,7 +70,7 @@ export default function EditarFornecedor() {
       await atualizarFornecedor(id, form);
       setSuccessMsg("Fornecedor atualizado com sucesso.");
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel atualizar o fornecedor.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível atualizar o fornecedor.");
     } finally {
       setIsSaving(false);
     }
@@ -86,7 +86,7 @@ export default function EditarFornecedor() {
       await excluirFornecedor(id);
       navigate("/cadastros", { replace: true });
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel excluir o fornecedor.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível excluir o fornecedor.");
     } finally {
       setIsDeleting(false);
     }
@@ -122,7 +122,7 @@ export default function EditarFornecedor() {
         </div>
 
         <div className="space-y-5 border-b border-neutral-100 p-6">
-          <h2 className="text-lg font-semibold text-brand-blue">Comunicacao</h2>
+          <h2 className="text-lg font-semibold text-brand-blue">Comunicação</h2>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <Input id="telefone" label="Telefone / WhatsApp" value={form.telefone} onChange={(value) => update("telefone", value)} required />
             <Input id="email" label="E-mail Comercial" type="email" value={form.email} onChange={(value) => update("email", value)} required />
@@ -141,7 +141,7 @@ export default function EditarFornecedor() {
             </button>
             <button type="submit" disabled={isSaving || isLoading} className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-blue/90 disabled:opacity-70">
               <Save className="h-4 w-4" />
-              {isSaving ? "Salvando..." : "Salvar Alteracoes"}
+              {isSaving ? "Salvando..." : "Salvar Alterações"}
             </button>
           </div>
         </div>

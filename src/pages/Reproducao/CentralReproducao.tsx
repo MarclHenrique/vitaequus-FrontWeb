@@ -20,7 +20,7 @@ type StatusReprodutivoAtual = DashboardReprodutivoResponse["statusReprodutivoAtu
 const FUNIL_SECTIONS: { titulo: string; key: keyof StatusReprodutivoAtual; badge: string }[] = [
   { titulo: "Vazias (Aguardando Cio)", key: "vaziasAguardandoCio", badge: "bg-red-100 text-red-700" },
   { titulo: "Em Acompanhamento Folicular", key: "emAcompanhamentoFolicular", badge: "bg-amber-100 text-amber-700" },
-  { titulo: "Aguardando Diagnostico (DGV)", key: "aguardandoDiagnostico", badge: "bg-blue-100 text-blue-700" },
+  { titulo: "Aguardando Diagnóstico (DGV)", key: "aguardandoDiagnostico", badge: "bg-blue-100 text-blue-700" },
   { titulo: "Prenhes", key: "prenhes", badge: "bg-brand-green/20 text-green-800" },
 ];
 
@@ -32,20 +32,20 @@ const ACOES_REPRODUTIVAS = [
     rota: "/reproducao/exames",
   },
   {
-    titulo: "Cobertura / Inseminacao",
+    titulo: "Cobertura / Inseminação",
     descricao: "IA, TE, ICSI, Monta Natural",
     icon: Heart,
     rota: "/reproducao/coberturas",
   },
   {
-    titulo: "Gestacao",
-    descricao: "Diagnostico e acompanhamento",
+    titulo: "Gestação",
+    descricao: "Diagnóstico e acompanhamento",
     icon: ClipboardCheck,
     rota: "/reproducao/gestacoes",
   },
   {
     titulo: "Checkup Gestacional",
-    descricao: "Acompanhamento periodico",
+    descricao: "Acompanhamento periódico",
     icon: Activity,
     rota: "/reproducao/checkups",
   },
@@ -89,8 +89,8 @@ export default function CentralReproducao() {
     <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-brand-blue">Central de Reproducao</h1>
-          <p className="mt-1 text-sm text-neutral-500">Dashboard principal da reproducao, estacao de monta e status do plantel de matrizes.</p>
+          <h1 className="text-2xl font-bold text-brand-blue">Central de Reprodução</h1>
+          <p className="mt-1 text-sm text-neutral-500">Dashboard principal da reprodução, estação de monta e status do plantel de matrizes.</p>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row">
           <select value={propriedadeFiltro} onChange={(event) => setPropriedadeFiltro(event.target.value)} disabled={propriedadesQuery.isLoading} className="rounded-lg border border-neutral-200 bg-white px-4 py-2.5 text-sm font-medium text-neutral-700 shadow-sm outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20 disabled:cursor-not-allowed disabled:bg-neutral-50">
@@ -103,7 +103,7 @@ export default function CentralReproducao() {
         </div>
       </div>
 
-      {error && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{error instanceof Error ? error.message : "Nao foi possivel carregar o dashboard reprodutivo."}</div>}
+      {error && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{error instanceof Error ? error.message : "Não foi possível carregar o dashboard reprodutivo."}</div>}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
         {ACOES_REPRODUTIVAS.map((acao) => {
@@ -122,7 +122,7 @@ export default function CentralReproducao() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-        <KpiCard label="Eguas Vazias" value={cards?.eguasVazias ?? 0} isLoading={isLoadingDashboard} icon={<Users className="h-6 w-6 text-gray-400" />} border="border-l-gray-400" iconBg="bg-gray-50" />
+        <KpiCard label="Éguas Vazias" value={cards?.eguasVazias ?? 0} isLoading={isLoadingDashboard} icon={<Users className="h-6 w-6 text-gray-400" />} border="border-l-gray-400" iconBg="bg-gray-50" />
         <KpiCard label="Em Acompanhamento" value={cards?.emAcompanhamento ?? 0} isLoading={isLoadingDashboard} icon={<Activity className="h-6 w-6 text-brand-blue" />} border="border-l-brand-blue" iconBg="bg-brand-blue/10" />
         <KpiCard label="Prenhez Confirmada" value={cards?.prenhezConfirmada ?? 0} isLoading={isLoadingDashboard} icon={<Baby className="h-6 w-6 text-green-600" />} border="border-l-green-500" iconBg="bg-green-50" />
       </div>
@@ -153,11 +153,11 @@ export default function CentralReproducao() {
 
         <div className="rounded-xl border border-neutral-200 bg-white shadow-sm">
           <div className="border-b border-neutral-100 px-6 py-4">
-            <h2 className="text-base font-bold text-neutral-800">Proximas Acoes e Alertas</h2>
+            <h2 className="text-base font-bold text-neutral-800">Próximas Ações e Alertas</h2>
           </div>
 
           <div className="divide-y divide-neutral-100">
-            {isLoadingDashboard ? <AlertSkeleton /> : alertas.length > 0 ? alertas.map((alerta, index) => <AlertaRow key={alerta.id ?? `${alerta.titulo}-${index}`} alerta={alerta} />) : <EmptyState text="Nenhuma acao ou alerta pendente." />}
+            {isLoadingDashboard ? <AlertSkeleton /> : alertas.length > 0 ? alertas.map((alerta, index) => <AlertaRow key={alerta.id ?? `${alerta.titulo}-${index}`} alerta={alerta} />) : <EmptyState text="Nenhuma ação ou alerta pendente." />}
           </div>
         </div>
       </div>
@@ -167,12 +167,12 @@ export default function CentralReproducao() {
 
 function KpiCard({ label, value, icon, border, iconBg, isLoading }: { label: string; value: number; icon: ReactNode; border: string; iconBg: string; isLoading?: boolean }) {
   return (
-    <div className={`flex items-center justify-between rounded-xl border border-gray-100 border-l-4 bg-white p-6 shadow-sm ${border}`}>
-      <div>
-        <p className="mb-1 text-sm font-medium uppercase tracking-wider text-gray-500">{label}</p>
+    <div className={`flex items-center justify-between gap-3 rounded-xl border border-gray-100 border-l-4 bg-white p-4 sm:p-6 shadow-sm ${border}`}>
+      <div className="min-w-0">
+        <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500 sm:text-sm">{label}</p>
         {isLoading ? <div className="h-9 w-14 animate-pulse rounded bg-neutral-100" /> : <p className="text-3xl font-bold text-gray-800">{value}</p>}
       </div>
-      <div className={`rounded-full p-3 ${iconBg}`}>{icon}</div>
+      <div className={`shrink-0 rounded-full p-3 ${iconBg}`}>{icon}</div>
     </div>
   );
 }

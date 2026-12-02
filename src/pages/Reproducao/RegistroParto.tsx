@@ -150,7 +150,7 @@ export default function RegistroParto() {
           });
         }
       } catch (error) {
-        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar os dados do parto.");
+        if (isMounted) setErrorMsg(error instanceof Error ? error.message : "Não foi possível carregar os dados do parto.");
       } finally {
         if (isMounted) setIsLoading(false);
       }
@@ -196,7 +196,7 @@ export default function RegistroParto() {
         return;
       }
 
-      const gestacaoId = requireNumber(form.gestacaoId, "Selecione a gestacao.");
+      const gestacaoId = requireNumber(form.gestacaoId, "Selecione a gestação.");
       await criarParto({
         gestacaoId,
         propriedadeId: requireNumber(form.propriedadeId, "Selecione a propriedade."),
@@ -208,7 +208,7 @@ export default function RegistroParto() {
       setSuccessMsg("Parto cadastrado com sucesso.");
       window.setTimeout(() => navigate("/reproducao/partos"), 900);
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel salvar o parto.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível salvar o parto.");
     } finally {
       setIsSaving(false);
     }
@@ -239,8 +239,8 @@ export default function RegistroParto() {
           <h2 className="text-lg font-semibold text-brand-blue">Dados do Parto</h2>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <Select id="gestacao" label="Gestacao" value={form.gestacaoId} onChange={(value) => updateForm("gestacaoId", value)} required disabled={isLoading || isEditing}>
-              <option value="">{isLoading ? "Carregando..." : "Selecione a gestacao..."}</option>
+            <Select id="gestacao" label="Gestação" value={form.gestacaoId} onChange={(value) => updateForm("gestacaoId", value)} required disabled={isLoading || isEditing}>
+              <option value="">{isLoading ? "Carregando..." : "Selecione a gestação..."}</option>
               {gestacoes.map((gestacao) => <option key={gestacao.id} value={gestacao.id}>{formatGestacaoLabel(gestacao)}</option>)}
             </Select>
 
@@ -250,8 +250,8 @@ export default function RegistroParto() {
             </Select>
 
             <div className="space-y-1.5">
-              <label htmlFor="veterinario" className="block text-sm font-semibold text-neutral-700">Veterinario Responsavel</label>
-              <input id="veterinario" type="text" value={usuarioLogado?.nome ?? usuarioLogado?.email ?? "Usuario logado"} disabled className={inputClass} />
+              <label htmlFor="veterinario" className="block text-sm font-semibold text-neutral-700">Veterinário Responsável</label>
+              <input id="veterinario" type="text" value={usuarioLogado?.nome ?? usuarioLogado?.email ?? "Usuário logado"} disabled className={inputClass} />
             </div>
 
             <Input id="dataHora" label="Data/Hora" type="datetime-local" value={form.dataHora} onChange={(value) => updateForm("dataHora", value)} required disabled={isEditing} />
@@ -269,9 +269,9 @@ export default function RegistroParto() {
         </div>
 
         <div className="space-y-5 border-b border-neutral-100 p-6">
-          <h2 className="text-lg font-semibold text-brand-blue">Intercorrencias e Observacoes</h2>
-          <Textarea id="intercorrencias" label="Intercorrencias" value={form.intercorrencias} onChange={(value) => updateForm("intercorrencias", value)} rows={3} />
-          <Textarea id="observacoes" label="Observacoes" value={form.observacoes} onChange={(value) => updateForm("observacoes", value)} rows={3} />
+          <h2 className="text-lg font-semibold text-brand-blue">Intercorrências e Observações</h2>
+          <Textarea id="intercorrencias" label="Intercorrências" value={form.intercorrencias} onChange={(value) => updateForm("intercorrencias", value)} rows={3} />
+          <Textarea id="observacoes" label="Observações" value={form.observacoes} onChange={(value) => updateForm("observacoes", value)} rows={3} />
         </div>
 
         {!isEditing && (
@@ -280,7 +280,7 @@ export default function RegistroParto() {
 
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <Input id="nomePotro" label="Nome" value={potro.nome} onChange={(value) => updatePotro("nome", value)} />
-              <Input id="identificacaoPotro" label="Identificacao" value={potro.identificacao} onChange={(value) => updatePotro("identificacao", value)} />
+              <Input id="identificacaoPotro" label="Identificação" value={potro.identificacao} onChange={(value) => updatePotro("identificacao", value)} />
 
               <Select id="sexoPotro" label="Sexo" value={potro.sexo} onChange={(value) => updatePotro("sexo", value)}>
                 <option value="">Selecione...</option>
@@ -295,13 +295,13 @@ export default function RegistroParto() {
                 {RESULTADO_POTRO_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
               </Select>
 
-              <Select id="condicaoNeonato" label="Condicao do Neonato" value={potro.condicaoNeonato} onChange={(value) => updatePotro("condicaoNeonato", value)}>
+              <Select id="condicaoNeonato" label="Condição do Neonato" value={potro.condicaoNeonato} onChange={(value) => updatePotro("condicaoNeonato", value)}>
                 <option value="">Selecione...</option>
                 {CONDICAO_NEONATO_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
               </Select>
 
               <div className="sm:col-span-2">
-                <Textarea id="observacoesPotro" label="Observacoes" value={potro.observacoes} onChange={(value) => updatePotro("observacoes", value)} rows={3} />
+                <Textarea id="observacoesPotro" label="Observações" value={potro.observacoes} onChange={(value) => updatePotro("observacoes", value)} rows={3} />
               </div>
             </div>
           </div>
@@ -389,7 +389,7 @@ function formatGestacaoLabel(gestacao: Gestacao) {
 }
 
 function formatDate(value?: string | null) {
-  if (!value) return "Data nao informada";
+  if (!value) return "Data não informada";
   const date = new Date(`${value}T00:00:00`);
   if (Number.isNaN(date.getTime())) return value;
   return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" }).format(date);

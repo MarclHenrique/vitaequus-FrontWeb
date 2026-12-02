@@ -34,7 +34,7 @@ import {
 
 export const TIPO_PARTO_LABEL: Record<TipoParto, string> = {
   NORMAL: "Normal",
-  DISTOCICO: "Distocico",
+  DISTOCICO: "Distócico",
   CESARIANA: "Cesariana",
 };
 
@@ -53,13 +53,13 @@ export const CONDICAO_NEONATO_LABEL: Record<CondicaoNeonato, string> = {
   NORMAL: "Normal",
   PREMATURO: "Prematuro",
   FRACO: "Fraco",
-  NECESSITA_OBSERVACAO: "Necessita observacao",
+  NECESSITA_OBSERVACAO: "Necessita observação",
   INTERNADO: "Internado",
 };
 
 export const SEXO_LABEL: Record<SexoPotro, string> = {
   M: "Macho",
-  F: "Femea",
+  F: "Fêmea",
 };
 
 export const RESULTADO_GESTACAO_LABEL: Record<ResultadoGestacao, string> = {
@@ -70,7 +70,7 @@ export const RESULTADO_GESTACAO_LABEL: Record<ResultadoGestacao, string> = {
 };
 
 const partoSchema = z.object({
-  gestacaoId: z.string().min(1, "Selecione a gestacao."),
+  gestacaoId: z.string().min(1, "Selecione a gestação."),
   propriedadeId: z.string().min(1, "Selecione a propriedade."),
   dataHora: z.string().min(1, "Informe data e hora."),
   tipoParto: z.enum(["NORMAL", "DISTOCICO", "CESARIANA"], { error: "Selecione o tipo de parto." }),
@@ -86,7 +86,7 @@ const potroSchema = z.object({
   pelagemInicial: z.string().optional(),
   pesoNascimento: z.string().optional(),
   resultado: z.enum(["VIVO", "MORTO", "NATIMORTO"], { error: "Selecione o resultado do potro." }),
-  condicaoNeonato: z.enum(["NORMAL", "PREMATURO", "FRACO", "NECESSITA_OBSERVACAO", "INTERNADO"], { error: "Selecione a condicao." }),
+  condicaoNeonato: z.enum(["NORMAL", "PREMATURO", "FRACO", "NECESSITA_OBSERVACAO", "INTERNADO"], { error: "Selecione a condição." }),
   observacoes: z.string().optional(),
 });
 
@@ -175,7 +175,7 @@ export default function Partos() {
       void queryClient.invalidateQueries({ queryKey: ["partos"] });
       void queryClient.invalidateQueries({ queryKey: ["gestacoes"] });
     },
-    onError: (error) => showToast("error", getErrorText(error, "Nao foi possivel cadastrar o parto.")),
+    onError: (error) => showToast("error", getErrorText(error, "Não foi possível cadastrar o parto.")),
   });
 
   const updatePartoMutation = useMutation({
@@ -191,7 +191,7 @@ export default function Partos() {
       setEditingParto(null);
       void queryClient.invalidateQueries({ queryKey: ["partos"] });
     },
-    onError: (error) => showToast("error", getErrorText(error, "Nao foi possivel atualizar o parto.")),
+    onError: (error) => showToast("error", getErrorText(error, "Não foi possível atualizar o parto.")),
   });
 
   const savePotroMutation = useMutation({
@@ -217,7 +217,7 @@ export default function Partos() {
       void queryClient.invalidateQueries({ queryKey: ["partos"] });
       if (detailParto) void queryClient.invalidateQueries({ queryKey: ["partos", detailParto.id, "potros"] });
     },
-    onError: (error) => showToast("error", getErrorText(error, "Nao foi possivel salvar o potro.")),
+    onError: (error) => showToast("error", getErrorText(error, "Não foi possível salvar o potro.")),
   });
 
   const partos = useMemo(() => partosQuery.data?.content ?? [], [partosQuery.data]);
@@ -281,11 +281,11 @@ export default function Partos() {
         <div className="grid gap-3 border-b border-neutral-100 p-6 md:grid-cols-2 xl:grid-cols-[1fr_auto_auto_auto_auto_auto] xl:items-center">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-            <input type="text" value={busca} onChange={(event) => { setBusca(event.target.value); setPage(0); }} placeholder="Buscar por doadora, propriedade ou observacao..." className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
+            <input type="text" value={busca} onChange={(event) => { setBusca(event.target.value); setPage(0); }} placeholder="Buscar por doadora, propriedade ou observação..." className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-10 pr-4 text-sm text-neutral-700 placeholder:text-neutral-400 outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20" />
           </div>
 
           <select value={gestacaoId} onChange={(event) => { setGestacaoId(event.target.value); setPage(0); }} className={compactInputClass}>
-            <option value="">Todas as gestacoes</option>
+            <option value="">Todas as gestações</option>
             {gestacoes.map((gestacao) => <option key={gestacao.id} value={gestacao.id}>{formatGestacaoLabel(gestacao)}</option>)}
           </select>
 
@@ -306,7 +306,7 @@ export default function Partos() {
         {(errorMsg || isLoading) && (
           <div className="space-y-2 border-b border-neutral-100 p-6">
             {isLoading && <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">Carregando partos...</div>}
-            {errorMsg && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{getErrorText(errorMsg, "Nao foi possivel carregar os dados.")}</div>}
+            {errorMsg && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{getErrorText(errorMsg, "Não foi possível carregar os dados.")}</div>}
           </div>
         )}
 
@@ -320,7 +320,7 @@ export default function Partos() {
                 <th className="px-6 py-3">Tipo</th>
                 <th className="px-6 py-3">Resultado</th>
                 <th className="px-6 py-3">Potros</th>
-                <th className="px-6 py-3 text-right">Acoes</th>
+                <th className="px-6 py-3 text-right">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
@@ -381,7 +381,7 @@ export default function Partos() {
           parto={detailParto}
           potros={potrosQuery.data ?? []}
           isLoading={potrosQuery.isLoading}
-          errorMsg={potrosQuery.error ? getErrorText(potrosQuery.error, "Nao foi possivel carregar os potros.") : ""}
+          errorMsg={potrosQuery.error ? getErrorText(potrosQuery.error, "Não foi possível carregar os potros.") : ""}
           onClose={() => setDetailParto(null)}
           onAddPotro={() => openCreatePotro(detailParto)}
           onEditPotro={(potro) => openEditPotro(detailParto, potro)}
@@ -418,9 +418,9 @@ function PartoFormModal({ parto, gestacoes, propriedades, isSaving, onClose, onS
     <Modal title={parto ? "Editar Parto" : "Registrar Parto"} onClose={onClose}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <Field label="Gestacao" error={form.formState.errors.gestacaoId?.message}>
+          <Field label="Gestação" error={form.formState.errors.gestacaoId?.message}>
             <select {...form.register("gestacaoId")} disabled={Boolean(parto)} className={inputClass}>
-              <option value="">Selecione a gestacao...</option>
+              <option value="">Selecione a gestação...</option>
               {gestacoes.map((gestacao) => <option key={gestacao.id} value={gestacao.id}>{formatGestacaoLabel(gestacao)}</option>)}
             </select>
           </Field>
@@ -452,11 +452,11 @@ function PartoFormModal({ parto, gestacoes, propriedades, isSaving, onClose, onS
           </Field>
         </div>
 
-        <Field label="Intercorrencias" error={form.formState.errors.intercorrencias?.message}>
+        <Field label="Intercorrências" error={form.formState.errors.intercorrencias?.message}>
           <textarea rows={3} {...form.register("intercorrencias")} className={`${inputClass} resize-none`} />
         </Field>
 
-        <Field label="Observacoes" error={form.formState.errors.observacoes?.message}>
+        <Field label="Observações" error={form.formState.errors.observacoes?.message}>
           <textarea rows={3} {...form.register("observacoes")} className={`${inputClass} resize-none`} />
         </Field>
 
@@ -489,7 +489,7 @@ function PotroFormModal({ potro, isSaving, onClose, onSubmit }: { potro: Potro |
             <input type="text" {...form.register("nome")} className={inputClass} />
           </Field>
 
-          <Field label="Identificacao" error={form.formState.errors.identificacao?.message}>
+          <Field label="Identificação" error={form.formState.errors.identificacao?.message}>
             <input type="text" {...form.register("identificacao")} className={inputClass} />
           </Field>
 
@@ -517,7 +517,7 @@ function PotroFormModal({ potro, isSaving, onClose, onSubmit }: { potro: Potro |
             </select>
           </Field>
 
-          <Field label="Condicao do Neonato" error={form.formState.errors.condicaoNeonato?.message}>
+          <Field label="Condição do Neonato" error={form.formState.errors.condicaoNeonato?.message}>
             <select {...form.register("condicaoNeonato")} className={inputClass}>
               <option value="NORMAL">Normal</option>
               <option value="PREMATURO">Prematuro</option>
@@ -528,7 +528,7 @@ function PotroFormModal({ potro, isSaving, onClose, onSubmit }: { potro: Potro |
           </Field>
         </div>
 
-        <Field label="Observacoes" error={form.formState.errors.observacoes?.message}>
+        <Field label="Observações" error={form.formState.errors.observacoes?.message}>
           <textarea rows={3} {...form.register("observacoes")} className={`${inputClass} resize-none`} />
         </Field>
 
@@ -554,10 +554,10 @@ function DetalhesPartoModal({ parto, potros, isLoading, errorMsg, onClose, onAdd
           <Info label="Tipo" value={formatTipoParto(parto.tipoParto)} />
           <Info label="Resultado" value={formatResultadoParto(parto.resultadoParto)} />
           <div className="sm:col-span-2">
-            <Info label="Intercorrencias" value={parto.intercorrencias || "-"} />
+            <Info label="Intercorrências" value={parto.intercorrencias || "-"} />
           </div>
           <div className="sm:col-span-2">
-            <Info label="Observacoes" value={parto.observacoes || "-"} />
+            <Info label="Observações" value={parto.observacoes || "-"} />
           </div>
         </div>
 
@@ -565,7 +565,7 @@ function DetalhesPartoModal({ parto, potros, isLoading, errorMsg, onClose, onAdd
           <div className="flex flex-col gap-3 border-b border-neutral-100 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h3 className="text-base font-bold text-brand-blue">Potros</h3>
-              <p className="mt-1 text-sm text-neutral-500">Complementacao neonatal vinculada ao parto.</p>
+              <p className="mt-1 text-sm text-neutral-500">Complementação neonatal vinculada ao parto.</p>
             </div>
             <button type="button" onClick={onAddPotro} className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-blue/90">
               <Plus className="h-4 w-4" />
@@ -581,12 +581,12 @@ function DetalhesPartoModal({ parto, potros, isLoading, errorMsg, onClose, onAdd
               <thead>
                 <tr className="border-b border-neutral-100 bg-neutral-50 text-xs font-semibold uppercase tracking-wider text-neutral-400">
                   <th className="px-4 py-3">Nome</th>
-                  <th className="px-4 py-3">Identificacao</th>
+                  <th className="px-4 py-3">Identificação</th>
                   <th className="px-4 py-3">Sexo</th>
                   <th className="px-4 py-3">Resultado</th>
-                  <th className="px-4 py-3">Condicao</th>
+                  <th className="px-4 py-3">Condição</th>
                   <th className="px-4 py-3">Animal</th>
-                  <th className="px-4 py-3 text-right">Acoes</th>
+                  <th className="px-4 py-3 text-right">Ações</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
@@ -679,7 +679,7 @@ function getDoadoraNome(parto: Parto) {
   if (gestacao && typeof gestacao === "object" && gestacao.doadoraNome) return gestacao.doadoraNome;
   if (gestacao && typeof gestacao === "object" && typeof gestacao.doadora === "object" && gestacao.doadora?.nome) return gestacao.doadora.nome;
   if (gestacao && typeof gestacao === "object" && typeof gestacao.doadora === "string") return gestacao.doadora;
-  return parto.gestacaoId ? `Gestacao #${parto.gestacaoId}` : "Nao informada";
+  return parto.gestacaoId ? `Gestacao #${parto.gestacaoId}` : "Não informada";
 }
 
 function getPropriedadeNome(parto: Parto) {
@@ -719,7 +719,7 @@ function formatGestacaoLabel(gestacao: Gestacao) {
 }
 
 function formatDate(value?: string | null) {
-  if (!value) return "Data nao informada";
+  if (!value) return "Data não informada";
   const date = new Date(`${value}T00:00:00`);
   if (Number.isNaN(date.getTime())) return value;
   return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" }).format(date);

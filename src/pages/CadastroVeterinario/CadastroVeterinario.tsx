@@ -43,17 +43,17 @@ export default function CadastroVeterinario() {
     setErrorMsg("");
 
     if (!formData.nome.trim()) {
-      setErrorMsg("O nome completo e obrigatorio.");
+      setErrorMsg("O nome completo e obrigatório.");
       return;
     }
 
     if (!formData.registro_profissional.trim()) {
-      setErrorMsg("O registro profissional (CRMV) e obrigatorio.");
+      setErrorMsg("O registro profissional (CRMV) e obrigatório.");
       return;
     }
 
     if (!formData.telefone.trim()) {
-      setErrorMsg("O telefone e obrigatorio.");
+      setErrorMsg("O telefone e obrigatório.");
       return;
     }
 
@@ -66,7 +66,7 @@ export default function CadastroVeterinario() {
     setSuccessMsg("");
 
     if (!formData.email.includes("@")) {
-      setErrorMsg("Por favor, insira um e-mail valido.");
+      setErrorMsg("Por favor, insira um e-mail válido.");
       return;
     }
 
@@ -76,7 +76,7 @@ export default function CadastroVeterinario() {
     }
 
     if (formData.senha !== formData.confirmar_senha) {
-      setErrorMsg("As senhas nao coincidem.");
+      setErrorMsg("As senhas não coincidem.");
       return;
     }
 
@@ -110,7 +110,7 @@ export default function CadastroVeterinario() {
 
           <div className="space-y-1 text-center">
             <h1 className="text-2xl font-bold text-brand-blue sm:text-3xl">Crie sua conta profissional</h1>
-            <p className="text-sm text-neutral-500">Preencha as informacoes abaixo para comecar.</p>
+            <p className="text-sm text-neutral-500">Preencha as informações abaixo para começar.</p>
           </div>
 
           <div className="flex items-center justify-center gap-2">
@@ -208,7 +208,7 @@ export default function CadastroVeterinario() {
                   <input
                     id="base_cidade"
                     type="text"
-                    placeholder="Sua cidade principal de atuacao"
+                    placeholder="Sua cidade principal de atuação"
                     value={formData.base_cidade}
                     onChange={(e) => handleChange("base_cidade", e.target.value)}
                     className={inputClass}

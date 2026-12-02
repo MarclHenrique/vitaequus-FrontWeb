@@ -53,9 +53,9 @@ interface PropriedadeSummary {
 }
 
 const TABS: { key: TabKey; label: string; icon: React.ReactNode; btnLabel?: string }[] = [
-  { key: "proprietarios", label: "Proprietarios", icon: <Users className="h-4 w-4" />, btnLabel: "Novo Proprietario" },
+  { key: "proprietarios", label: "Proprietários", icon: <Users className="h-4 w-4" />, btnLabel: "Novo Proprietário" },
   { key: "propriedades", label: "Propriedades", icon: <MapPin className="h-4 w-4" />, btnLabel: "Nova Propriedade" },
-  { key: "racas", label: "Racas", icon: <Database className="h-4 w-4" /> },
+  { key: "racas", label: "Raças", icon: <Database className="h-4 w-4" /> },
   { key: "cuidadores", label: "Cuidadores", icon: <Users className="h-4 w-4" /> },
   { key: "fornecedores", label: "Fornecedores", icon: <Truck className="h-4 w-4" />, btnLabel: "Novo Fornecedor" },
 ];
@@ -158,7 +158,7 @@ export default function CadastrosGerais() {
         setPageInfo(data);
       }
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel carregar os dados.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível carregar os dados.");
     } finally {
       setIsLoading(false);
     }
@@ -190,7 +190,7 @@ export default function CadastrosGerais() {
   };
 
   const handleDeleteProprietario = async (id: number) => {
-    if (!window.confirm("Deseja realmente excluir este proprietario?")) return;
+    if (!window.confirm("Deseja realmente excluir este proprietário?")) return;
     setIsDeletingId(`proprietario-${id}`);
     setErrorMsg("");
 
@@ -198,9 +198,9 @@ export default function CadastrosGerais() {
       await excluirProprietario(id);
       removerProprietarioRecente(id);
       await carregarAba("proprietarios");
-      setMessage("Proprietario removido com sucesso.");
+      setMessage("Proprietário removido com sucesso.");
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel excluir o proprietario.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível excluir o proprietário.");
     } finally {
       setIsDeletingId(null);
     }
@@ -216,7 +216,7 @@ export default function CadastrosGerais() {
       await carregarAba("propriedades");
       setMessage("Propriedade removida com sucesso.");
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel excluir a propriedade.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível excluir a propriedade.");
     } finally {
       setIsDeletingId(null);
     }
@@ -233,7 +233,7 @@ export default function CadastrosGerais() {
       await carregarAba("fornecedores");
       setMessage("Fornecedor removido com sucesso.");
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel excluir o fornecedor.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível excluir o fornecedor.");
     } finally {
       setIsDeletingId(null);
     }
@@ -248,15 +248,15 @@ export default function CadastrosGerais() {
     try {
       if (racaForm.id) {
         await atualizarRaca(racaForm.id, { nome: racaForm.nome });
-        setMessage("Raca atualizada com sucesso.");
+        setMessage("Raça atualizada com sucesso.");
       } else {
         await cadastrarRaca({ nome: racaForm.nome });
-        setMessage("Raca cadastrada com sucesso.");
+        setMessage("Raça cadastrada com sucesso.");
       }
       setRacaForm({ id: "", nome: "" });
       await carregarAba("racas");
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel salvar a raca.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível salvar a raça.");
     } finally {
       setIsSaving(false);
     }
@@ -268,9 +268,9 @@ export default function CadastrosGerais() {
     try {
       await alterarStatusRaca(raca.id, nextStatus);
       await carregarAba("racas");
-      setMessage(nextStatus === 0 ? "Raca ativada." : "Raca inativada.");
+      setMessage(nextStatus === 0 ? "Raça ativada." : "Raça inativada.");
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel alterar o status da raca.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível alterar o status da raça.");
     }
   };
 
@@ -302,7 +302,7 @@ export default function CadastrosGerais() {
       setCuidadores(data);
       await carregarVinculosCuidadores(data);
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel salvar o cuidador.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível salvar o cuidador.");
     } finally {
       setIsSaving(false);
     }
@@ -327,7 +327,7 @@ export default function CadastrosGerais() {
       await carregarVinculosCuidadores(data);
       setMessage("Cuidador vinculado a propriedade.");
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel vincular o cuidador.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível vincular o cuidador.");
     } finally {
       setIsSaving(false);
     }
@@ -336,7 +336,7 @@ export default function CadastrosGerais() {
   const handleStatusVinculo = async (cuidadorId: number, vinculo: CuidadorPropriedade) => {
     const propriedadeId = getVinculoPropriedadeId(vinculo);
     if (!propriedadeId) {
-      setErrorMsg("Nao foi possivel identificar a propriedade do vinculo.");
+      setErrorMsg("Não foi possível identificar a propriedade do vínculo.");
       return;
     }
 
@@ -346,9 +346,9 @@ export default function CadastrosGerais() {
     try {
       await alterarStatusVinculoCuidador(cuidadorId, propriedadeId, nextStatus);
       await carregarVinculosCuidadores(cuidadores);
-      setMessage(nextStatus === 0 ? "Vinculo ativado." : "Vinculo inativado.");
+      setMessage(nextStatus === 0 ? "Vínculo ativado." : "Vínculo inativado.");
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Nao foi possivel alterar o vinculo.");
+      setErrorMsg(error instanceof Error ? error.message : "Não foi possível alterar o vínculo.");
     }
   };
 
@@ -357,7 +357,7 @@ export default function CadastrosGerais() {
       <div className="flex flex-col gap-4 border-b border-neutral-100 p-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-bold text-brand-blue sm:text-2xl">Cadastros Gerais</h1>
-          <p className="mt-1 text-sm text-neutral-500">Gerenciamento de proprietarios, propriedades, racas, cuidadores e fornecedores.</p>
+          <p className="mt-1 text-sm text-neutral-500">Gerenciamento de proprietários, propriedades, raças, cuidadores e fornecedores.</p>
         </div>
         {currentTab.btnLabel && (
           <button type="button" onClick={handleNovoCadastro} className="inline-flex items-center gap-2 rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-blue/90">
@@ -462,12 +462,12 @@ function renderRacas({
     <div>
       <form onSubmit={onSubmit} className="grid gap-4 border-b border-neutral-100 p-6 md:grid-cols-[1fr_auto_auto] md:items-end">
         <div className="space-y-1.5">
-          <label htmlFor="nomeRaca" className="block text-sm font-semibold text-neutral-700">Nome da raca</label>
+          <label htmlFor="nomeRaca" className="block text-sm font-semibold text-neutral-700">Nome da raça</label>
           <input id="nomeRaca" value={racaForm.nome} onChange={(event) => setRacaForm((prev) => ({ ...prev, nome: event.target.value }))} required className={inputClass} placeholder="Ex: Mangalarga Marchador" />
         </div>
         <button type="submit" disabled={isSaving} className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-70">
           <Save className="h-4 w-4" />
-          {racaForm.id ? "Salvar Raca" : "Cadastrar Raca"}
+          {racaForm.id ? "Salvar Raça" : "Cadastrar Raça"}
         </button>
         {racaForm.id && (
           <button type="button" onClick={() => setRacaForm({ id: "", nome: "" })} className="rounded-lg px-5 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-100">
@@ -475,12 +475,12 @@ function renderRacas({
           </button>
         )}
       </form>
-      <TableShell empty={racas.length === 0} emptyText="Nenhuma raca encontrada.">
+      <TableShell empty={racas.length === 0} emptyText="Nenhuma raça encontrada.">
         <thead>
           <tr className="border-b border-neutral-100 bg-neutral-50 text-xs font-semibold uppercase tracking-wider text-neutral-400">
             <th className="px-6 py-3">Nome</th>
             <th className="px-6 py-3">Status</th>
-            <th className="px-6 py-3 text-right">Acoes</th>
+            <th className="px-6 py-3 text-right">Ações</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-neutral-100">
@@ -528,7 +528,7 @@ function renderCuidadores(props: {
             <option value="CNPJ">CNPJ</option>
           </select>
         </div>
-        <Input label="Numero" value={cuidadorForm.nrDocumento} onChange={(value) => setCuidadorForm((prev) => ({ ...prev, nrDocumento: value }))} required />
+        <Input label="Número" value={cuidadorForm.nrDocumento} onChange={(value) => setCuidadorForm((prev) => ({ ...prev, nrDocumento: value }))} required />
         <Input label="Telefone" value={cuidadorForm.telefone} onChange={(value) => setCuidadorForm((prev) => ({ ...prev, telefone: value }))} required />
         <Input label="Email" type="email" value={cuidadorForm.email} onChange={(value) => setCuidadorForm((prev) => ({ ...prev, email: value }))} required />
         <button type="submit" disabled={isSaving} className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-70">
@@ -564,8 +564,8 @@ function renderCuidadores(props: {
             <th className="px-6 py-3">Cuidador</th>
             <th className="px-6 py-3">Documento</th>
             <th className="px-6 py-3">Contato</th>
-            <th className="px-6 py-3">Vinculos</th>
-            <th className="px-6 py-3 text-right">Acoes</th>
+            <th className="px-6 py-3">Vínculos</th>
+            <th className="px-6 py-3 text-right">Ações</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-neutral-100">
@@ -581,7 +581,7 @@ function renderCuidadores(props: {
                       {getVinculoNome(vinculo)} - {vinculo.status === 1 ? "inativo" : "ativo"}
                     </button>
                   ))}
-                  {(vinculos[cuidador.id] ?? []).length === 0 && <span className="text-sm text-neutral-400">Sem vinculos</span>}
+                  {(vinculos[cuidador.id] ?? []).length === 0 && <span className="text-sm text-neutral-400">Sem vínculos</span>}
                 </div>
               </td>
               <td className="px-6 py-4">
@@ -599,14 +599,14 @@ function renderCuidadores(props: {
 
 function renderProprietariosTable(proprietarios: ProprietarioSummary[], onEdit: (id: number) => void, onDelete: (id: number) => void, deletingId: string | null) {
   return (
-    <TableShell empty={proprietarios.length === 0} emptyText="Nenhum proprietario encontrado.">
+    <TableShell empty={proprietarios.length === 0} emptyText="Nenhum proprietário encontrado.">
       <thead>
         <tr className="border-b border-neutral-100 bg-neutral-50 text-xs font-semibold uppercase tracking-wider text-neutral-400">
-          <th className="px-6 py-3">Nome / Razao Social</th>
+          <th className="px-6 py-3">Nome / Razão Social</th>
           <th className="px-6 py-3">CPF / CNPJ</th>
           <th className="px-6 py-3">Telefone</th>
           <th className="px-6 py-3">Email</th>
-          <th className="px-6 py-3 text-right">Acoes</th>
+          <th className="px-6 py-3 text-right">Ações</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-neutral-100">
@@ -630,9 +630,9 @@ function renderPropriedadesTable(propriedades: PropriedadeSummary[], onViewAnima
       <thead>
         <tr className="border-b border-neutral-100 bg-neutral-50 text-xs font-semibold uppercase tracking-wider text-neutral-400">
           <th className="px-6 py-3">Nome da Propriedade</th>
-          <th className="px-6 py-3">Proprietario Responsavel</th>
+          <th className="px-6 py-3">Proprietário Responsável</th>
           <th className="px-6 py-3">Cidade / UF</th>
-          <th className="px-6 py-3 text-right">Acoes</th>
+          <th className="px-6 py-3 text-right">Ações</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-neutral-100">
@@ -658,14 +658,14 @@ function renderFornecedoresTable(fornecedores: Fornecedor[], onEdit: (id: number
           <th className="px-6 py-3">Contato</th>
           <th className="px-6 py-3">Telefone</th>
           <th className="px-6 py-3">Email</th>
-          <th className="px-6 py-3 text-right">Acoes</th>
+          <th className="px-6 py-3 text-right">Ações</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-neutral-100">
         {fornecedores.map((fornecedor) => (
           <tr key={fornecedor.id} className="hover:bg-neutral-50">
             <td className="px-6 py-4 font-semibold text-neutral-800">{fornecedor.nome}</td>
-            <td className="px-6 py-4 text-neutral-600">{fornecedor.contato || "Nao informado"}</td>
+            <td className="px-6 py-4 text-neutral-600">{fornecedor.contato || "Não informado"}</td>
             <td className="px-6 py-4 text-neutral-600">{fornecedor.telefone}</td>
             <td className="px-6 py-4 text-neutral-600">{fornecedor.email}</td>
             <td className="px-6 py-4"><ActionButtons onEdit={() => onEdit(fornecedor.id)} onDelete={() => onDelete(fornecedor.id)} isDeleting={deletingId === `fornecedor-${fornecedor.id}`} /></td>
@@ -755,7 +755,7 @@ function getProprietarioNome(propriedade: Propriedade, proprietariosDaPropriedad
     typeof propriedade.proprietario === "object" && propriedade.proprietario !== null ? propriedade.proprietario.nome : undefined,
   ].find((value): value is string => typeof value === "string" && value.trim().length > 0);
 
-  return nomeDireto ?? "Nao informado";
+  return nomeDireto ?? "Não informado";
 }
 
 function getVinculoPropriedadeId(vinculo: CuidadorPropriedade) {
