@@ -13,7 +13,7 @@ import { cadastrarPropriedade, type TipoPropriedade } from "../../services/propr
 interface PropriedadeForm {
   nome: string;
   tipoPropriedade: "" | TipoPropriedade;
-  endereço: string;
+  endereco: string;
   cidade: string;
   estado: string;
   celular: string;

@@ -48,7 +48,7 @@ interface ProprietarioSummary {
 interface PropriedadeSummary {
   id: number;
   nome: string;
-  proprietário: string;
+  proprietario: string;
   cidadeUf: string;
 }
 

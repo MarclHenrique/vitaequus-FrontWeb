@@ -21,7 +21,7 @@ interface CoberturaForm {
   tipoProcedimento: "" | TipoProcedimentoCobertura;
   tipoSemen: "" | TipoSemen;
   dataHora: string;
-  observações: string;
+  observacoes: string;
 }
 
 const INITIAL_FORM: CoberturaForm = {

@@ -43,17 +43,17 @@ export default function CadastroVeterinario() {
     setErrorMsg("");
 
     if (!formData.nome.trim()) {
-      setErrorMsg("O nome completo e obrigatório.");
+      setErrorMsg("O nome completo é obrigatório.");
       return;
     }
 
     if (!formData.registro_profissional.trim()) {
-      setErrorMsg("O registro profissional (CRMV) e obrigatório.");
+      setErrorMsg("O registro profissional (CRMV) é obrigatório.");
       return;
     }
 
     if (!formData.telefone.trim()) {
-      setErrorMsg("O telefone e obrigatório.");
+      setErrorMsg("O telefone é obrigatório.");
       return;
     }
 

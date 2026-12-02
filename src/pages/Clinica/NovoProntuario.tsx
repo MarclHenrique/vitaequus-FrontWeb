@@ -15,7 +15,7 @@ interface MedicacaoForm {
   dose: string;
   quantidadeAplicada: string;
   viaAdministracao: "" | ViaAdministracao;
-  observações: string;
+  observacoes: string;
 }
 
 interface ProntuarioForm {

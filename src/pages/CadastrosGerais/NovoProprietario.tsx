@@ -37,7 +37,7 @@ export default function NovoProprietario() {
 
     try {
       const proprietario = await cadastrarProprietario(form);
-      salvarProprietarioRecente(proprietário);
+      salvarProprietarioRecente(proprietario);
       setSuccessMsg("Proprietário cadastrado com sucesso.");
       window.setTimeout(() => navigate("/cadastros"), 1200);
     } catch (error) {

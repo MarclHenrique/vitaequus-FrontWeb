@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Save, Trash2 } from "lucide-react";
 import {
@@ -20,7 +20,7 @@ import {
 interface PropriedadeForm {
   nome: string;
   tipoPropriedade: TipoPropriedade | "";
-  endereço: string;
+  endereco: string;
   cidade: string;
   estado: string;
   celular: string;
@@ -93,7 +93,7 @@ export default function EditarPropriedade() {
               : typeof propriedade.proprietario === "object" &&
                   propriedade.proprietario !== null &&
                   typeof propriedade.proprietario.id === "number"
-                ? propriedade.proprietário.id
+                ? propriedade.proprietario.id
                 : undefined;
           const tipoVinculo = normalizeTipoVinculo(proprietariosDaPropriedade[0]?.tipoVinculo ?? propriedade.tipoVinculo);
 
@@ -185,7 +185,7 @@ export default function EditarPropriedade() {
 
     try {
       await excluirPropriedade(id);
-      setSuccessMsg("Propriedade excluida com sucesso.");
+      setSuccessMsg("Propriedade excluída com sucesso.");
       window.setTimeout(() => navigate("/cadastros"), 1200);
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : "Não foi possível excluir a propriedade.");
@@ -558,3 +558,4 @@ function createTiposVinculoState(
     return acc;
   }, {});
 }
+

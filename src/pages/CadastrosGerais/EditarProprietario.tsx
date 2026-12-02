@@ -117,7 +117,7 @@ export default function EditarProprietario() {
 
     try {
       await excluirProprietario(id);
-      setSuccessMsg("Proprietário excluido com sucesso.");
+      setSuccessMsg("Proprietário excluído com sucesso.");
       window.setTimeout(() => navigate("/cadastros"), 1200);
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : "Não foi possível excluir o proprietário.");

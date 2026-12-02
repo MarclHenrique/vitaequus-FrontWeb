@@ -19,7 +19,7 @@ interface CheckupForm {
   gestacaoId: string;
   dataHora: string;
   resultado: string;
-  observações: string;
+  observacoes: string;
 }
 
 const INITIAL_FORM: CheckupForm = {
